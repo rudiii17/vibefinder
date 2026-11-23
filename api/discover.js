@@ -1,36 +1,36 @@
 
-const LF = "https://ws.audioscrobbler.com/2.0/";
-const GM = "https://generativelanguage.googleapis.com/v1beta/models/";
+const LASTFM_URL = "https://ws.audioscrobbler.com/2.0/";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GEMINI_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models/";
 
-const clean = s => String(s || "").normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "").toLowerCase()
-  .replace(/[^a-z0-9]+/g, " ").trim();
+const VERSION = "3.1.0";
 
-const id = t => clean(t.artist) + "|" + clean(t.name);
-
-async function request(url, options = {}, timeout = 9000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(url, {
-      ...options, signal: controller.signal
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const error = new Error(data.error?.message || `HTTP ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
-    return data;
-  } finally {
-    clearTimeout(timer);
-  }
+function normalize(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
-function reference(q) {
-  const lines = String(q || "").slice(0, 700).split(/\r?\n/);
-  const match = lines.shift().trim().match(/^(.+?)\s+[-–—]\s+(.+)$/);
+function trackKey(track) {
+  return normalize(track.artist) + "|" +
+    normalize(track.name);
+}
+
+function parseReference(query) {
+  const lines = String(query || "")
+    .slice(0, 800)
+    .split(/\r?\n/);
+
+  const first = (lines.shift() || "").trim();
+  const match = first.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+
   if (!match) return null;
+
   return {
     artist: match[1].trim(),
     title: match[2].trim(),
@@ -38,264 +38,713 @@ function reference(q) {
   };
 }
 
-async function lastfm(method, values) {
-  if (!process.env.LASTFM_API_KEY) throw Error("Brak LASTFM_API_KEY");
-  return request(LF + "?" + new URLSearchParams({
-    method, api_key: process.env.LASTFM_API_KEY,
-    format: "json", autocorrect: "1", ...values
-  }), {}, 8500);
+async function fetchJSON(url, options = {}, timeout = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(), timeout
+  );
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const error = new Error(
+        data.error?.message ||
+        `HTTP ${response.status}`
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-function track(artist, name, score, source) {
+function createTrack(artist, name, score, source) {
   artist = String(artist || "").trim();
   name = String(name || "").trim();
-  if (!artist || !name || artist.length > 120 || name.length > 180)
-    return null;
+
+  if (
+    !artist || !name ||
+    artist.length > 120 ||
+    name.length > 180
+  ) return null;
+
   return {
-    artist, name, score: Math.max(0, Math.min(100, Number(score) || 0)),
-    sources: [source], aiFit: null
+    artist,
+    name,
+    score: Math.max(
+      0, Math.min(100, Number(score) || 0)
+    ),
+    aiFit: null,
+    rank: Math.max(
+      0, Math.min(100, Number(score) || 0)
+    ),
+    sources: [source]
   };
 }
 
-function combine(items, ref) {
-  const found = new Map();
-  for (const t of items) {
-    if (!t || id(t) === clean(ref.artist) + "|" + clean(ref.title))
-      continue;
-    const k = id(t);
-    if (!found.has(k)) found.set(k, t);
-    else {
-      const old = found.get(k);
-      old.score = Math.max(old.score, t.score);
-      old.aiFit = old.aiFit == null ? t.aiFit : old.aiFit;
-      old.sources = [...new Set([...old.sources, ...t.sources])];
-      if (!old.album && t.album) old.album = t.album;
+function uniqueTracks(tracks, reference) {
+  const map = new Map();
+
+  const referenceKey =
+    normalize(reference.artist) + "|" +
+    normalize(reference.title);
+
+  for (const track of tracks) {
+    if (!track) continue;
+
+    const key = trackKey(track);
+
+    if (key === referenceKey) continue;
+
+    if (!map.has(key)) {
+      map.set(key, track);
+    } else {
+      const old = map.get(key);
+
+      old.score = Math.max(
+        old.score || 0,
+        track.score || 0
+      );
+
+      old.rank = Math.max(
+        old.rank || 0,
+        track.rank || 0
+      );
+
+      if (track.aiFit != null) {
+        old.aiFit = track.aiFit;
+      }
+
+      old.sources = [
+        ...new Set([
+          ...old.sources,
+          ...track.sources
+        ])
+      ];
+
+      if (!old.album && track.album) {
+        old.album = track.album;
+      }
     }
   }
-  return [...found.values()];
+
+  return [...map.values()];
 }
 
-async function quick(ref, mode) {
-  const warnings = [];
-  const [similar, artists] = await Promise.allSettled([
-    lastfm("track.getSimilar", {
-      artist: ref.artist, track: ref.title, limit: "100"
-    }),
-    lastfm("artist.getSimilar", {
-      artist: ref.artist, limit: "15"
-    })
-  ]);
+// ============================================
+// LAST.FM — SZYBKIE WYNIKI
+// ============================================
 
-  const list = [];
-  if (similar.status === "fulfilled") {
-    for (const t of similar.value.similartracks?.track || []) {
-      list.push(track(
-        t.artist?.name || t.artist, t.name,
-        Number(t.match) * 100, "lastfm"
+async function lastfm(method, params) {
+  if (!process.env.LASTFM_API_KEY) {
+    throw new Error("Brak LASTFM_API_KEY");
+  }
+
+  const query = new URLSearchParams({
+    method,
+    api_key: process.env.LASTFM_API_KEY,
+    format: "json",
+    autocorrect: "1",
+    ...params
+  });
+
+  return fetchJSON(
+    LASTFM_URL + "?" + query,
+    {},
+    7500
+  );
+}
+
+async function quickSearch(reference, mode) {
+  const warnings = [];
+  const candidates = [];
+
+  const [similarResult, artistsResult] =
+    await Promise.allSettled([
+      lastfm("track.getSimilar", {
+        artist: reference.artist,
+        track: reference.title,
+        limit: "100"
+      }),
+      lastfm("artist.getSimilar", {
+        artist: reference.artist,
+        limit: "12"
+      })
+    ]);
+
+  if (similarResult.status === "fulfilled") {
+    const tracks =
+      similarResult.value.similartracks?.track || [];
+
+    for (const item of tracks) {
+      candidates.push(createTrack(
+        item.artist?.name || item.artist,
+        item.name,
+        Number(item.match) * 100,
+        "lastfm"
       ));
     }
-  } else warnings.push("Last.fm: " + similar.reason.message);
+  } else {
+    warnings.push(
+      "Last.fm: " + similarResult.reason.message
+    );
+  }
 
-  if (artists.status === "fulfilled") {
-    const names = (artists.value.similarartists?.artist || []).slice(0, 5);
-    const top = await Promise.allSettled(names.map(a =>
-      lastfm("artist.getTopTracks", {artist: a.name, limit: "12"})
-    ));
-    for (const result of top) {
+  if (artistsResult.status === "fulfilled") {
+    const artists = (
+      artistsResult.value.similarartists?.artist || []
+    ).slice(0, 5);
+
+    const results = await Promise.allSettled(
+      artists.map(artist =>
+        lastfm("artist.getTopTracks", {
+          artist: artist.name,
+          limit: "12"
+        })
+      )
+    );
+
+    for (const result of results) {
       if (result.status !== "fulfilled") continue;
-      for (const t of result.value.toptracks?.track || []) {
-        list.push(track(
-          t.artist?.name || t.artist, t.name,
-          Math.min(65, 30 + Math.log10(Number(t.playcount || 0) + 1) * 5),
+
+      for (
+        const item of
+        result.value.toptracks?.track || []
+      ) {
+        const popularity =
+          Number(item.playcount || 0);
+
+        const score = Math.min(
+          65,
+          30 + Math.log10(popularity + 1) * 5
+        );
+
+        candidates.push(createTrack(
+          item.artist?.name || item.artist,
+          item.name,
+          score,
           "lastfm"
         ));
       }
     }
   }
 
-  const tracks = combine(list, ref);
-  for (const t of tracks) {
-    t.rank = t.score;
-    if (mode !== "mixed" && clean(t.artist) === clean(ref.artist))
-      t.rank -= 12;
+  const tracks = uniqueTracks(
+    candidates, reference
+  );
+
+  for (const track of tracks) {
+    if (
+      mode !== "mixed" &&
+      normalize(track.artist) ===
+      normalize(reference.artist)
+    ) {
+      track.rank -= 12;
+    }
   }
+
   tracks.sort((a, b) => b.rank - a.rank);
 
   return {
-    status: "ok", version: "3.0.0", phase: "quick",
-    reference: ref, mode, aiUsed: false,
-    tracks, warnings, lastfmFound: list.filter(Boolean).length
+    status: "ok",
+    version: VERSION,
+    phase: "quick",
+    mode,
+    reference,
+    aiUsed: false,
+    lastfmFound: candidates.filter(Boolean).length,
+    tracks,
+    warnings
   };
 }
 
-function parseGemini(text) {
-  const s = String(text || "").replace(/^```(?:json)?/i, "")
-    .replace(/```$/i, "").trim();
-  try { return JSON.parse(s); } catch {}
-  const start = s.indexOf("{"), end = s.lastIndexOf("}");
-  if (start >= 0 && end > start) return JSON.parse(s.slice(start, end + 1));
-  throw Error("Gemini zwróciło niepoprawny JSON");
+// ============================================
+// AI — NIEZALEŻNE REKOMENDACJE
+// ============================================
+
+function buildPrompt(reference, mode) {
+  const modeDescription = {
+    deep:
+      "Szukaj mniej oczywistych utworów. " +
+      "Nie wybieraj wyłącznie największych hitów.",
+    underground:
+      "Preferuj mniej znanych wykonawców " +
+      "i mniej popularne nagrania.",
+    mixed:
+      "Łącz znane i mniej znane utwory, " +
+      "stawiając na podobny klimat."
+  }[mode] || "";
+
+  return `
+Jesteś specjalistą od odkrywania muzyki.
+
+Twoim zadaniem jest SAMODZIELNE znalezienie
+prawdziwych utworów podobnych klimatem
+do utworu wskazanego przez użytkownika.
+
+Nie otrzymujesz listy Last.fm.
+Nie ograniczaj się do podobnych wykonawców.
+
+UTWÓR ODNIESIENIA:
+${reference.artist} - ${reference.title}
+
+DODATKOWY OPIS:
+${reference.description || "Brak"}
+
+TRYB:
+${modeDescription}
+
+ZASADY:
+1. Zaproponuj maksymalnie 20 istniejących utworów.
+2. Dopasuj nastrój, produkcję, tempo odczuwalne,
+   energię, wokal i atmosferę.
+3. Unikaj oczywistych hitów, jeśli istnieją
+   lepiej dopasowane mniej znane utwory.
+4. Nie wymyślaj tytułów ani wykonawców.
+5. Nie powtarzaj utworów.
+6. Staraj się uwzględnić różnych wykonawców.
+7. Każdemu utworowi przypisz szacunkową
+   ocenę dopasowania od 0 do 100.
+8. Nie zawyżaj ocen. 90+ oznacza
+   wyjątkowo silne przewidywane dopasowanie.
+9. Nie twierdź, że odsłuchałeś nagrania.
+10. Jeśli nie znasz wystarczająco wielu
+    odpowiednich utworów, zwróć mniej.
+
+Zwróć wyłącznie poprawny JSON:
+{
+  "tracks": [
+    {
+      "artist": "Nazwa wykonawcy",
+      "name": "Tytuł utworu",
+      "fit": 84
+    }
+  ]
+}
+`.trim();
 }
 
-async function generate(prompt) {
-  if (!process.env.GEMINI_API_KEY) throw Error("Brak GEMINI_API_KEY");
+function parseAIJSON(value) {
+  const text = String(value || "")
+    .replace(/^```(?:json)?/i, "")
+    .replace(/```$/i, "")
+    .trim();
 
-  const models = [
-    process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-    ...String(process.env.GEMINI_FALLBACK_MODEL || "")
-      .split(",").map(x => x.trim()).filter(Boolean)
-  ].filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
+  try {
+    return JSON.parse(text);
+  } catch {}
 
-  let lastError;
-  for (const model of models) {
-    try {
-      const result = await request(
-        GM + encodeURIComponent(model) + ":generateContent",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": process.env.GEMINI_API_KEY
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+
+  if (start >= 0 && end > start) {
+    return JSON.parse(
+      text.slice(start, end + 1)
+    );
+  }
+
+  throw new Error("AI nie zwróciło poprawnego JSON");
+}
+
+async function askGroq(prompt) {
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("Brak GROQ_API_KEY");
+  }
+
+  const model =
+    process.env.GROQ_MODEL ||
+    "llama-3.3-70b-versatile";
+
+  const data = await fetchJSON(
+    GROQ_URL,
+    {
+      method: "POST",
+      headers: {
+        "Authorization":
+          "Bearer " + process.env.GROQ_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Zwracaj wyłącznie poprawny JSON. " +
+              "Nie dodawaj Markdown."
           },
-          body: JSON.stringify({
-            contents: [{parts: [{text: prompt}]}],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.55,
-              maxOutputTokens: 4096
-            }
-          })
-        },
-        8000
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.55,
+        max_tokens: 2400,
+        response_format: {
+          type: "json_object"
+        }
+      })
+    },
+    11000
+  );
+
+  const content =
+    data.choices?.[0]?.message?.content;
+
+  if (!content) {
+    throw new Error("Groq zwrócił pustą odpowiedź");
+  }
+
+  return {
+    data: parseAIJSON(content),
+    model,
+    provider: "groq"
+  };
+}
+
+async function askGemini(prompt) {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("Brak GEMINI_API_KEY");
+  }
+
+  const model =
+    process.env.GEMINI_MODEL ||
+    "gemini-3.5-flash-lite";
+
+  const data = await fetchJSON(
+    GEMINI_URL +
+      encodeURIComponent(model) +
+      ":generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key":
+          process.env.GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.45,
+          maxOutputTokens: 3000
+        }
+      })
+    },
+    7000
+  );
+
+  const content =
+    data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("");
+
+  if (!content) {
+    throw new Error(
+      "Gemini zwróciło pustą odpowiedź"
+    );
+  }
+
+  return {
+    data: parseAIJSON(content),
+    model,
+    provider: "gemini"
+  };
+}
+
+async function generateAI(prompt) {
+  const warnings = [];
+
+  try {
+    const result = await askGroq(prompt);
+    return {...result, warnings};
+  } catch (error) {
+    warnings.push(
+      "Groq: " + error.message
+    );
+  }
+
+  try {
+    const result = await askGemini(prompt);
+    return {...result, warnings};
+  } catch (error) {
+    warnings.push(
+      "Gemini: " + error.message
+    );
+  }
+
+  throw new Error(
+    warnings.join(" | ")
+  );
+}
+
+// ============================================
+// WERYFIKACJA UTWORÓW PRZEZ ITUNES
+// ============================================
+
+function cleanTitle(value) {
+  return normalize(
+    String(value || "")
+      .replace(
+        /\((?:feat|ft|featuring|remaster|remastered)[^)]*\)/ig,
+        ""
+      )
+      .replace(
+        /\[(?:feat|ft|featuring|remaster|remastered)[^\]]*\]/ig,
+        ""
+      )
+  );
+}
+
+function matchScore(track, item) {
+  const wantedArtist = normalize(track.artist);
+  const foundArtist = normalize(item.artistName);
+
+  const wantedTitle = cleanTitle(track.name);
+  const foundTitle = cleanTitle(item.trackName);
+
+  const artistMatches =
+    wantedArtist === foundArtist ||
+    foundArtist.startsWith(wantedArtist + " ") ||
+    wantedArtist.startsWith(foundArtist + " ");
+
+  if (!artistMatches) return -1;
+
+  if (wantedTitle === foundTitle) return 100;
+
+  if (
+    foundTitle.startsWith(wantedTitle + " ")
+  ) return 85;
+
+  if (
+    wantedTitle.startsWith(foundTitle + " ")
+  ) return 75;
+
+  return -1;
+}
+
+async function verifyTrack(track) {
+  const countries = ["US", "PL"];
+
+  for (const country of countries) {
+    try {
+      const query = new URLSearchParams({
+        term: track.artist + " " + track.name,
+        media: "music",
+        entity: "song",
+        country,
+        limit: "35"
+      });
+
+      const data = await fetchJSON(
+        "https://itunes.apple.com/search?" +
+          query,
+        {},
+        2600
       );
 
-      const content = result.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || "").join("");
+      const matches = (
+        data.results || []
+      )
+        .map(item => ({
+          item,
+          match: matchScore(track, item)
+        }))
+        .filter(entry => entry.match >= 75)
+        .sort((a, b) => b.match - a.match);
 
-      if (!content) throw Error("Gemini nie zwróciło treści");
-      return {data: parseGemini(content), model};
-    } catch (error) {
-      lastError = error;
+      if (!matches.length) continue;
+
+      const item = matches[0].item;
+
+      return {
+        ...track,
+        album: {
+          name: item.collectionName || "",
+          artist:
+            item.artistName || track.artist,
+          artwork:
+            item.artworkUrl100 || "",
+          url:
+            item.collectionViewUrl || ""
+        }
+      };
+    } catch {
+      // Spróbuj kolejnego katalogu.
     }
   }
-  throw lastError || Error("Brak odpowiedzi Gemini");
+
+  return null;
 }
 
-async function verifyOne(t) {
-  try {
-    const params = new URLSearchParams({
-      term: `${t.artist} ${t.name}`,
-      media: "music", entity: "song",
-      country: "US", limit: "25"
-    });
-    const data = await request(
-      "https://itunes.apple.com/search?" + params,
-      {}, 4000
-    );
-    const result = (data.results || []).find(x => {
-      const a = clean(x.artistName), b = clean(x.trackName);
-      const wantedA = clean(t.artist), wantedB = clean(t.name);
-      return (a === wantedA || a.startsWith(wantedA + " ")) &&
-        (b === wantedB || b.startsWith(wantedB + " "));
-    });
-    if (!result) return null;
-    return {
-      ...t,
-      album: {
-        name: result.collectionName || "",
-        artist: result.artistName || t.artist,
-        artwork: result.artworkUrl100 || "",
-        url: result.collectionViewUrl || ""
-      }
-    };
-  } catch {
-    return null;
+async function verifyTracks(tracks) {
+  const results = new Array(tracks.length);
+  let next = 0;
+
+  async function worker() {
+    while (next < tracks.length) {
+      const index = next++;
+      results[index] =
+        await verifyTrack(tracks[index]);
+    }
   }
+
+  await Promise.all(
+    Array.from(
+      {length: Math.min(5, tracks.length)},
+      worker
+    )
+  );
+
+  return results.filter(Boolean);
 }
 
-async function ai(ref, mode) {
-  const prompt = `Jesteś ekspertem od odkrywania muzyki.
-SAMODZIELNIE zaproponuj 20-25 istniejących utworów.
-Nie otrzymujesz żadnej listy z Last.fm.
-Utwór odniesienia: ${ref.artist} - ${ref.title}
-Opis użytkownika: ${ref.description || "brak"}
-Tryb: ${mode}
-deep = mniej oczywiste utwory;
-underground = mniej znani wykonawcy;
-mixed = szeroki wybór.
+// ============================================
+// WYSZUKIWANIE AI
+// ============================================
 
-Wybieraj na podstawie podobnego klimatu, produkcji,
-wokalu, instrumentów, nastroju i energii, a nie tylko gatunku.
-Nie wymyślaj piosenek. Nie powtarzaj wykonawców bez potrzeby.
-Oceń każde dopasowanie konserwatywnie od 0 do 100.
-90+ rezerwuj dla wyjątkowo silnego podobieństwa.
-Nie udawaj znajomości brzmienia utworów, których nie znasz.
-Zwróć wyłącznie JSON:
-{"tracks":[{"artist":"Wykonawca","name":"Tytuł","fit":85}]}`;
+async function aiSearch(reference, mode) {
+  const prompt = buildPrompt(reference, mode);
 
-  const {data, model} = await generate(prompt);
-  const proposed = (Array.isArray(data.tracks) ? data.tracks : [])
-    .slice(0, 25)
-    .map(t => {
-      const x = track(t.artist, t.name, t.fit, "gemini");
-      if (x) {
-        x.aiFit = Math.max(0, Math.min(100, Number(t.fit) || 0));
-        x.rank = x.aiFit;
+  const result = await generateAI(prompt);
+
+  const raw = Array.isArray(
+    result.data?.tracks
+  ) ? result.data.tracks : [];
+
+  const proposed = raw
+    .slice(0, 20)
+    .map(item => {
+      const fit = Number(item.fit);
+
+      const track = createTrack(
+        item.artist,
+        item.name,
+        Number.isFinite(fit) ? fit : 50,
+        result.provider
+      );
+
+      if (track) {
+        track.aiFit = track.score;
+        track.rank = track.score;
       }
-      return x;
+
+      return track;
     })
     .filter(Boolean);
 
-  // Ograniczona liczba weryfikacji, maksymalnie 4 równolegle.
-  const confirmed = [];
-  let cursor = 0;
-  async function worker() {
-    while (cursor < proposed.length) {
-      const t = proposed[cursor++];
-      const verified = await verifyOne(t);
-      if (verified) confirmed.push(verified);
-    }
-  }
-  await Promise.all(Array.from({length: 4}, worker));
+  const distinct = uniqueTracks(
+    proposed, reference
+  );
 
-  const tracks = combine(confirmed, ref)
-    .sort((a, b) => b.rank - a.rank);
+  // Najpierw sprawdzamy najwyżej ocenione
+  // propozycje. Pozostałe można rozbudować
+  // w przyszłości.
+  distinct.sort(
+    (a, b) => b.rank - a.rank
+  );
+
+  const checked = await verifyTracks(
+    distinct.slice(0, 18)
+  );
+
+  const tracks = uniqueTracks(
+    checked, reference
+  ).sort((a, b) => b.rank - a.rank);
 
   return {
-    status: "ok", version: "3.0.0", phase: "ai",
-    reference: ref, mode, model, aiUsed: true,
+    status: "ok",
+    version: VERSION,
+    phase: "ai",
+    mode,
+    reference,
+    aiUsed: true,
+    provider: result.provider,
+    model: result.model,
     geminiFound: proposed.length,
     geminiVerified: tracks.length,
-    tracks, warnings: []
+    aiFound: proposed.length,
+    aiVerified: tracks.length,
+    tracks,
+    warnings: result.warnings
   };
 }
 
+// ============================================
+// ENDPOINT
+// ============================================
+
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
-  if (req.method !== "GET")
-    return res.status(405).json({error: "Method not allowed"});
+  res.setHeader(
+    "Cache-Control",
+    "no-store"
+  );
 
-  const ref = reference(req.query.q);
-  if (!ref)
-    return res.status(400).json({
-      error: "Pierwsza linia: Wykonawca - Tytuł"
+  if (req.method !== "GET") {
+    return res.status(405).json({
+      status: "error",
+      error: "Method not allowed"
     });
+  }
 
-  const mode = ["deep", "underground", "mixed"].includes(req.query.mode)
-    ? req.query.mode : "deep";
-  const phase = req.query.phase === "ai" ? "ai" : "quick";
+  const reference = parseReference(
+    req.query.q
+  );
+
+  if (!reference) {
+    return res.status(400).json({
+      status: "error",
+      error:
+        "Pierwsza linia musi mieć format: " +
+        "Wykonawca - Tytuł"
+    });
+  }
+
+  const mode = [
+    "deep",
+    "underground",
+    "mixed"
+  ].includes(req.query.mode)
+    ? req.query.mode
+    : "deep";
+
+  const phase =
+    req.query.phase === "ai"
+      ? "ai"
+      : "quick";
 
   try {
-    const data = phase === "ai"
-      ? await ai(ref, mode)
-      : await quick(ref, mode);
-    return res.status(200).json(data);
+    const result =
+      phase === "ai"
+        ? await aiSearch(reference, mode)
+        : await quickSearch(reference, mode);
+
+    return res.status(200).json(result);
   } catch (error) {
-    return res.status(phase === "ai" ? 503 : 500).json({
-      status: "error", phase,
-      error: error.name === "AbortError"
-        ? "Przekroczono limit czasu odpowiedzi API"
-        : error.message
+    return res.status(
+      phase === "ai" ? 503 : 500
+    ).json({
+      status: "error",
+      version: VERSION,
+      phase,
+      error:
+        error.name === "AbortError"
+          ? "Przekroczono limit czasu API"
+          : String(error.message)
+              .slice(0, 500)
     });
   }
 }
