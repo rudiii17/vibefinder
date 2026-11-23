@@ -274,9 +274,9 @@ async function geminiRank(
   }
 
   const model = clean(
-    process.env.GEMINI_MODEL ||
-    'gemini-2.5-flash'
-  );
+  process.env.GEMINI_MODEL ||
+  'gemini-3.8-flash'
+);
 
   const url =
     'https://generativelanguage.googleapis.com' +
