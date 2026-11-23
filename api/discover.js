@@ -1,752 +1,491 @@
 
-const VERSION = "3.6.0";
+const VERSION = "3.7.0";
 
-const LASTFM = "https://ws.audioscrobbler.com/2.0/";
-const GROQ = "https://api.groq.com/openai/v1/chat/completions";
-const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
+const GROQ_MODEL =
+  process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-const norm = value => String(value || "")
-  .normalize("NFD")
+const norm = s => String(s || "")
+  .normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/ł/g, "l")
   .toLowerCase()
+  .replace(/\s*[\[(](feat\.?|ft\.?|remaster|radio edit)[^\])]*[\])]/gi, "")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
 const key = t => norm(t.artist) + "|" + norm(t.name);
 
-function parseQuery(value) {
-  const input = String(value || "").trim().slice(0, 1600);
-  if (!input) return null;
+const clamp = (n, a = 0, b = 100) =>
+  Math.max(a, Math.min(b, Number(n) || 0));
 
-  const lines = input.split(/\r?\n/);
-  const first = lines[0].trim();
-
-  const match = first.match(/^(.+?)\s+[-–—]\s+(.+)$/);
-
-  if (match) {
-    return {
-      type: "track",
-      artist: match[1].trim(),
-      title: match[2].trim(),
-      description: lines.slice(1).join("\n").trim(),
-      input
-    };
-  }
-
-  return {
-    type: "vibe",
-    artist: "",
-    title: "",
-    description: input,
-    input
-  };
-}
-
-async function jsonFetch(url, options = {}, timeout = 8500) {
+async function fetchJSON(url, options = {}, timeout = 8000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
-
   try {
     const response = await fetch(url, {
       ...options,
       signal: controller.signal
     });
-
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) {
-      const error = new Error(
-        data.error?.message || `HTTP ${response.status}`
+      throw Error(
+        data.error?.message ||
+        data.message ||
+        `HTTP ${response.status}`
       );
-      error.httpStatus = response.status;
-      throw error;
     }
-
     return data;
   } finally {
     clearTimeout(timer);
   }
 }
 
-function makeTrack(artist, name, fit, source, ai = false) {
-  artist = String(artist || "").trim();
-  name = String(name || "").trim();
-
-  if (!artist || !name ||
-      artist.length > 120 || name.length > 180) {
-    return null;
-  }
-
-  const number = Number(fit);
-  const score = Math.max(
-    0,
-    Math.min(100, Number.isFinite(number) ? number : 50)
+function parseInput(q) {
+  const lines = q.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const playlist = lines.some(x =>
+    /^playlista:|^utwory referencyjne:/i.test(x)
   );
 
-  return {
-    artist,
-    name,
-    score,
-    rank: score,
-    aiFit: ai ? score : null,
-    sources: [source],
-    verified: false
-  };
-}
+  const first = lines[0] || "";
+  const match = !playlist
+    ? first.match(/^(.+?)\s+[-–—]\s+(.+)$/)
+    : null;
 
-function dedupe(items, query) {
-  const map = new Map();
-
-  const reference = query.type === "track"
-    ? norm(query.artist) + "|" + norm(query.title)
-    : "";
-
-  for (const item of items) {
-    if (!item) continue;
-
-    const k = key(item);
-    if (k === reference) continue;
-
-    if (!map.has(k)) {
-      map.set(k, {...item});
-    } else {
-      const old = map.get(k);
-
-      old.sources = [
-        ...new Set([
-          ...(old.sources || []),
-          ...(item.sources || [])
-        ])
-      ];
-
-      old.rank = Math.max(old.rank, item.rank);
-      old.score = Math.max(old.score, item.score);
-
-      if (item.aiFit != null) old.aiFit = item.aiFit;
-      if (item.album && !old.album) old.album = item.album;
-      if (item.verified) old.verified = true;
+  const references = [];
+  if (playlist) {
+    let reading = false;
+    for (const line of lines) {
+      if (/^utwory referencyjne:/i.test(line)) {
+        reading = true;
+        continue;
+      }
+      if (/^(preferencje:|dodatkowe preferencje:|nie proponuj)/i.test(line)) {
+        reading = false;
+      }
+      if (!reading) continue;
+      const m = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+      if (m) references.push({
+        artist: m[1].trim(),
+        name: m[2].trim()
+      });
     }
   }
 
-  return [...map.values()];
+  return {
+    type: playlist ? "playlist" : match ? "track" : "vibe",
+    reference: match
+      ? {artist: match[1].trim(), name: match[2].trim()}
+      : null,
+    references
+  };
+}
+
+function modeInstructions(mode) {
+  if (mode === "underground") return `
+Prefer genuinely lesser-known artists, but prioritize sonic
+similarity over obscurity. Do not invent obscure releases.`;
+  if (mode === "deep") return `
+Favor overlooked real songs and deep cuts, including songs
+by familiar artists. Popularity alone is not a negative.`;
+  return `
+Find the closest musical matches regardless of popularity.
+Mix familiar artists' other songs with similar new artists.`;
 }
 
 // LAST.FM
 
 async function lastfm(method, params) {
-  if (!process.env.LASTFM_API_KEY) {
-    throw Error("Brak LASTFM_API_KEY");
-  }
-
-  const query = new URLSearchParams({
-    method,
-    api_key: process.env.LASTFM_API_KEY,
-    format: "json",
-    autocorrect: "1",
-    ...params
-  });
-
-  return jsonFetch(LASTFM + "?" + query, {}, 7500);
+  if (!process.env.LASTFM_API_KEY) return {};
+  const url = "https://ws.audioscrobbler.com/2.0/?" +
+    new URLSearchParams({
+      method,
+      api_key: process.env.LASTFM_API_KEY,
+      format: "json",
+      autocorrect: "1",
+      ...params
+    });
+  return fetchJSON(url, {}, 6500);
 }
 
-async function quickSearch(query, mode) {
-  if (query.type !== "track") {
-    return {
-      status: "ok",
-      version: VERSION,
-      phase: "quick",
-      searchType: "vibe",
-      tracks: [],
-      skipped: true
-    };
+async function similarToTrack(seed, limit = 12) {
+  try {
+    const data = await lastfm("track.getsimilar", {
+      artist: seed.artist,
+      track: seed.name,
+      limit: String(limit)
+    });
+    return (data.similartracks?.track || []).map(t => ({
+      artist: t.artist?.name || "",
+      name: t.name || "",
+      similarity: clamp(Number(t.match) * 100),
+      source: "lastfm"
+    })).filter(t => t.artist && t.name);
+  } catch {
+    return [];
   }
+}
 
-  const candidates = [];
+async function similarToArtist(seed, limit = 5) {
+  try {
+    const data = await lastfm("artist.getsimilar", {
+      artist: seed.artist,
+      limit: String(limit)
+    });
+    const artists = (data.similarartists?.artist || [])
+      .filter(a => a.name)
+      .slice(0, limit);
 
-  const [similar, artists] = await Promise.allSettled([
-    lastfm("track.getSimilar", {
-      artist: query.artist,
-      track: query.title,
-      limit: "100"
-    }),
-    lastfm("artist.getSimilar", {
-      artist: query.artist,
-      limit: "12"
-    })
-  ]);
-
-  if (similar.status === "fulfilled") {
-    for (const t of similar.value.similartracks?.track || []) {
-      const item = makeTrack(
-        t.artist?.name || t.artist,
-        t.name,
-        Number(t.match || 0) * 100,
-        "lastfm"
-      );
-
-      if (item) candidates.push(item);
-    }
-  }
-
-  if (artists.status === "fulfilled") {
-    const names = (
-      artists.value.similarartists?.artist || []
-    )
-      .slice(0, 5)
-      .map(a => a.name)
-      .filter(Boolean);
-
-    const results = await Promise.allSettled(
-      names.map(artist =>
-        lastfm("artist.getTopTracks", {
-          artist,
-          limit: "12"
-        })
-      )
-    );
-
-    for (const result of results) {
-      if (result.status !== "fulfilled") continue;
-
-      for (const t of result.value.toptracks?.track || []) {
-        const plays = Number(t.playcount || 0);
-
-        const score = Math.min(
-          65,
-          28 + Math.log10(plays + 1) * 5
-        );
-
-        const item = makeTrack(
-          t.artist?.name || t.artist,
-          t.name,
-          score,
-          "lastfm"
-        );
-
-        if (item) candidates.push(item);
+    const results = await Promise.all(artists.map(async a => {
+      try {
+        const top = await lastfm("artist.gettoptracks", {
+          artist: a.name,
+          limit: "2"
+        });
+        return (top.toptracks?.track || []).map(t => ({
+          artist: a.name,
+          name: t.name,
+          similarity: clamp(Number(a.match) * 85),
+          source: "lastfm"
+        }));
+      } catch {
+        return [];
       }
-    }
+    }));
+
+    return results.flat();
+  } catch {
+    return [];
   }
-
-  const tracks = dedupe(candidates, query);
-
-  for (const t of tracks) {
-    if (mode !== "mixed" &&
-        norm(t.artist) === norm(query.artist)) {
-      t.rank = Math.max(0, t.rank - 12);
-    }
-  }
-
-  tracks.sort((a, b) => b.rank - a.rank);
-
-  return {
-    status: "ok",
-    version: VERSION,
-    phase: "quick",
-    searchType: "track",
-    tracks,
-    skipped: false
-  };
 }
 
-// GROQ — NOWY PROMPT
+async function getLastfmCandidates(parsed) {
+  if (!process.env.LASTFM_API_KEY) return [];
 
-function promptFor(query, mode) {
-  const context = query.type === "track"
-    ? `
-UTWÓR ODNIESIENIA:
-${query.artist} - ${query.title}
+  let seeds = [];
+  if (parsed.type === "track") {
+    seeds = [parsed.reference];
+  } else if (parsed.type === "playlist") {
+    // Próbka z różnych miejsc playlisty.
+    const refs = parsed.references;
+    const positions = [0, .25, .5, .75, 1];
+    seeds = positions
+      .map(p => refs[Math.round(p * (refs.length - 1))])
+      .filter(Boolean);
+  }
 
-DODATKOWY OPIS:
-${query.description || "Brak"}
-`
-    : `
-OPIS UŻYTKOWNIKA:
-${query.description}
+  if (!seeds.length) return [];
 
-Użytkownik opisuje klimat, gatunek lub podaje
-przykładowych wykonawców i utwory.
-`;
+  const uniqueSeeds = [...new Map(
+    seeds.map(s => [key(s), s])
+  ).values()].slice(0, 5);
 
-  const modeRules = {
-    deep: `
-TRYB: UKRYTE PEREŁKI
+  // Przetwarzamy nasiona równolegle, ale
+  // Groq uruchamiamy dopiero po tym etapie.
+  const batches = await Promise.all(
+    uniqueSeeds.map(s => similarToTrack(s, 12))
+  );
 
-Szukaj mniej oczywistych nagrań.
-Znany wykonawca jest dopuszczalny, jeśli
-konkretny utwór jest mało znany.
+  let results = batches.flat();
 
-Unikaj najpopularniejszych hitów.
-Priorytetem jest odkrywanie czegoś nowego.
-`,
-    underground: `
-TRYB: UNDERGROUND — ŚCISŁY
+  if (parsed.type === "track" && results.length < 5) {
+    results.push(...await similarToArtist(parsed.reference, 5));
+  }
 
-To nie jest zwykłe wyszukiwanie podobnego gatunku.
+  const merged = new Map();
+  for (const t of results) {
+    const k = key(t);
+    const existing = merged.get(k);
+    if (!existing) {
+      merged.set(k, {...t, appearances: 1});
+    } else {
+      existing.similarity = Math.max(
+        existing.similarity, t.similarity
+      );
+      existing.appearances++;
+    }
+  }
 
-Zasady:
-1. Wybieraj przede wszystkim niszowych,
-   mało rozpoznawalnych wykonawców.
-2. Nie proponuj gwiazd mainstreamu danego
-   rynku muzycznego.
-3. Nie zastępuj niszowych artystów znanymi
-   wykonawcami o podobnym gatunku.
-4. Rozpoznawalność oceniaj względem sceny,
-   kraju i gatunku wskazanego przez użytkownika.
-5. Jeżeli użytkownik podaje niszowe przykłady,
-   szukaj wykonawców z podobnej sceny i o
-   podobnym brzmieniu.
-6. Nie uznawaj artysty za underground tylko
-   dlatego, że nagrał mniej popularny utwór.
-7. Jeżeli nie znasz wystarczająco wielu
-   wiarygodnych niszowych utworów, zwróć mniej.
+  return [...merged.values()]
+    .map(t => ({
+      ...t,
+      similarity: clamp(
+        t.similarity + Math.min(12, (t.appearances - 1) * 4)
+      )
+    }))
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 30);
+}
 
-Dla polskiego undergroundowego rapu nie
-podawaj najbardziej rozpoznawalnych gwiazd
-polskiego rapu jako odpowiedników niszowych
-artystów.
+// GROQ: DOSTAJE WYNIKI LAST.FM
 
-Wymóg niszowości jest równie ważny jak
-dopasowanie brzmienia.
-`,
-    mixed: `
-TRYB: WSZYSTKO
-
-Możesz proponować zarówno znanych, jak i
-niszowych wykonawców.
-
-Najważniejsze jest podobieństwo muzyczne,
-nie popularność.
-`
-  }[mode];
+function buildPrompt(q, parsed, mode, lastfmTracks) {
+  const candidates = lastfmTracks.slice(0, 25).map((t, i) =>
+    `${i + 1}. ${t.artist} - ${t.name} (Last.fm similarity ${Math.round(t.similarity)}/100)`
+  ).join("\n");
 
   return `
-Jesteś wyspecjalizowanym ekspertem od
-odkrywania muzyki, także małych lokalnych scen.
+You are Taster, a careful music discovery expert.
 
-Twoim zadaniem jest znajdowanie PRAWDZIWYCH
-utworów, które użytkownik mógłby polubić.
+User request:
+${q.slice(0, 2800)}
 
-${context}
+Search type: ${parsed.type}
 
-${modeRules}
+Last.fm has ALREADY searched for related music.
+Use these results as strong evidence of musical similarity,
+especially for a specific reference song.
 
-NAJWAŻNIEJSZE KRYTERIA:
+LAST.FM CANDIDATES:
+${candidates || "No Last.fm evidence available."}
 
-1. BRZMIENIE I PRODUKCJA
-   Instrumental, tekstury, efekty, bas,
-   perkusja, przestrzeń, charakter miksu.
+YOUR TASK:
+1. Rate the musical fit of Last.fm candidates.
+2. Discover additional REAL RELEASED songs.
+3. Find BOTH other songs by familiar artists and
+   similar songs by new artists.
+4. Focus on production, mood, vocals, tempo and sonic
+   character, not merely genre or nationality.
+5. Do not recommend famous rappers just because
+   the reference is rap.
+6. Never invent an artist, song title or remix.
+7. Do not recommend the user's reference tracks.
+8. Do not recommend albums.
 
-2. WOKAL
-   Sposób śpiewania lub rapowania,
-   barwa, ekspresja, użycie efektów.
+MODE:
+${modeInstructions(mode)}
 
-3. ATMOSFERA
-   Emocje, nastrój, energia i klimat.
-
-4. SCENA MUZYCZNA
-   Język, środowisko artystyczne,
-   podobne stylistycznie nisze.
-
-5. GATUNEK
-   Sam wspólny gatunek nie wystarcza.
-   To kryterium pomocnicze.
-
-Nie proponuj wykonawcy tylko dlatego,
-że jest znany z tego samego gatunku.
-
-Jeżeli użytkownik podaje kilku wykonawców,
-szukaj wspólnych cech ich BRZMIENIA,
-a nie tylko wspólnej etykiety gatunkowej.
-
-Nie zakładaj, że wszyscy wykonawcy
-z danego kraju brzmią podobnie.
-
-Nie wymyślaj wykonawców ani tytułów.
-Nie twierdź, że odsłuchałeś nagrania.
-Nie powtarzaj utworu odniesienia.
-Nie podawaj alternatywnych zapisów
-tego samego nagrania.
-
-Zaproponuj maksymalnie 20 utworów.
-
-Dla każdego oceń:
-- fit: przewidywane dopasowanie muzyczne 0-100
-- obscurity: szacunkową niszowość wykonawcy 0-100,
-  gdzie 100 oznacza bardzo niszowego wykonawcę
-
-Obie oceny są szacunkowe, nie są
-rzeczywistymi statystykami odsłuchań.
-
-W trybie underground preferuj obscurity >= 75.
-Nie zawyżaj obscurity znanym wykonawcom.
-
-Nie przyznawaj fit >= 90 bez bardzo
-silnego przewidywanego dopasowania.
-
-Odpowiedz WYŁĄCZNIE JSON:
-
+Return ONLY JSON:
 {
-  "tracks": [
-    {
-      "artist": "Wykonawca",
-      "name": "Tytuł",
-      "fit": 85,
-      "obscurity": 90
-    }
+  "ratings": [
+    {"artist":"Artist","name":"Song","fit":91}
+  ],
+  "discoveries": [
+    {"artist":"Artist","name":"Song","fit":88}
   ]
 }
-`.trim();
+
+Rate up to 25 Last.fm candidates.
+Suggest 18-24 additional distinct songs.
+All fit scores must use ONE shared 0-100 scale.
+Rate actual musical fit, not popularity.
+No markdown or explanation.
+`;
 }
 
-function parseAI(text) {
-  const clean = String(text || "")
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "");
-
-  try {
-    return JSON.parse(clean);
-  } catch {
-    const first = clean.indexOf("{");
-    const last = clean.lastIndexOf("}");
-
-    if (first < 0 || last <= first) {
-      throw Error("Niepoprawny JSON AI");
-    }
-
-    return JSON.parse(clean.slice(first, last + 1));
-  }
-}
-
-async function groqAI(prompt) {
+async function askGroq(q, parsed, mode, lastfmTracks) {
   if (!process.env.GROQ_API_KEY) {
     throw Error("Brak GROQ_API_KEY");
   }
 
-  const model =
-    process.env.GROQ_MODEL || "openai/gpt-oss-120b";
-
-  const response = await jsonFetch(
-    GROQ,
+  const data = await fetchJSON(
+    "https://api.groq.com/openai/v1/chat/completions",
     {
       method: "POST",
       headers: {
-        Authorization:
-          "Bearer " + process.env.GROQ_API_KEY,
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model,
+        model: GROQ_MODEL,
+        temperature: 0.35,
+        max_completion_tokens: 4000,
+        response_format: {type: "json_object"},
         messages: [
           {
             role: "system",
-            content:
-              "Jesteś ekspertem muzycznym. " +
-              "Odpowiadaj wyłącznie poprawnym JSON."
+            content: "You are an expert music curator. Return valid JSON only."
           },
           {
             role: "user",
-            content: prompt
+            content: buildPrompt(q, parsed, mode, lastfmTracks)
           }
-        ],
-        temperature: 0.45,
-        max_tokens: 3000,
-        response_format: {
-          type: "json_object"
-        }
+        ]
       })
     },
-    16000
+    22000
   );
 
-  const content =
-    response.choices?.[0]?.message?.content;
+  let content = data.choices?.[0]?.message?.content || "{}";
+  content = content.replace(/^```json\s*|^```\s*|```\s*$/g, "").trim();
+  const parsedJSON = JSON.parse(content);
 
-  if (!content) {
-    throw Error("Pusta odpowiedź Groq");
-  }
+  const normalize = t => ({
+    artist: String(t.artist || "").trim(),
+    name: String(t.name || t.title || "").trim(),
+    aiFit: clamp(t.fit ?? t.aiFit ?? 70)
+  });
 
   return {
-    provider: "groq",
-    model,
-    data: parseAI(content)
+    ratings: (Array.isArray(parsedJSON.ratings)
+      ? parsedJSON.ratings : []).map(normalize)
+      .filter(t => t.artist && t.name),
+    discoveries: (Array.isArray(parsedJSON.discoveries)
+      ? parsedJSON.discoveries : []).map(normalize)
+      .filter(t => t.artist && t.name)
   };
 }
 
-async function geminiAI(prompt) {
-  if (!process.env.GEMINI_API_KEY) {
-    throw Error("Brak GEMINI_API_KEY");
+// JEDEN WSPÓLNY RANKING
+
+function combineCandidates(lastfmTracks, groqResult, parsed) {
+  const merged = new Map();
+
+  for (const t of lastfmTracks) {
+    merged.set(key(t), {
+      ...t,
+      aiFit: null,
+      fromLastfm: true,
+      fromGroq: false
+    });
   }
 
-  const model =
-    process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
-  const response = await jsonFetch(
-    GEMINI + encodeURIComponent(model) + ":generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": process.env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: [
-          {parts: [{text: prompt}]}
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.4,
-          maxOutputTokens: 3500
-        }
-      })
-    },
-    7500
-  );
-
-  const content = response.candidates?.[0]?.content?.parts
-    ?.map(p => p.text || "")
-    .join("");
-
-  if (!content) {
-    throw Error("Pusta odpowiedź Gemini");
+  for (const t of groqResult.ratings) {
+    const existing = merged.get(key(t));
+    if (existing) existing.aiFit = t.aiFit;
   }
 
-  return {
-    provider: "gemini",
-    model,
-    data: parseAI(content)
-  };
+  for (const t of groqResult.discoveries) {
+    const k = key(t);
+    const existing = merged.get(k);
+    if (existing) {
+      existing.aiFit = t.aiFit;
+      existing.fromGroq = true;
+    } else {
+      merged.set(k, {
+        ...t,
+        similarity: null,
+        fromLastfm: false,
+        fromGroq: true
+      });
+    }
+  }
+
+  const excluded = new Set(parsed.references.map(key));
+  if (parsed.reference) excluded.add(key(parsed.reference));
+
+  return [...merged.values()]
+    .filter(t => !excluded.has(key(t)))
+    .map(t => {
+      const ai = t.aiFit;
+      const lf = t.similarity;
+
+      // Jedna skala: ocena Groq jest główną oceną,
+      // Last.fm dostarcza dodatkowe potwierdzenie.
+      // Bez oceny Groq używamy ostrożniejszego
+      // przeliczenia podobieństwa Last.fm.
+      let score;
+      if (ai != null && lf != null) {
+        score = ai * .75 + lf * .25;
+      } else if (ai != null) {
+        score = ai;
+      } else {
+        score = 55 + clamp(lf) * .3;
+      }
+
+      // Mały bonus za niezależne potwierdzenie.
+      if (t.fromLastfm && t.fromGroq) score += 3;
+
+      return {
+        ...t,
+        score: Math.round(clamp(score)),
+        aiFit: Math.round(clamp(score))
+      };
+    })
+    .sort((a, b) => b.score - a.score);
 }
 
-async function generate(prompt) {
-  const warnings = [];
+// WERYFIKACJA W ITUNES
 
-  try {
-    return {
-      ...await groqAI(prompt),
-      warnings
-    };
-  } catch (error) {
-    warnings.push("Groq: " + error.message);
-  }
-
-  try {
-    return {
-      ...await geminiAI(prompt),
-      warnings
-    };
-  } catch (error) {
-    warnings.push("Gemini: " + error.message);
-  }
-
-  throw Error(warnings.join(" | "));
-}
-
-// WERYFIKACJA W APPLE MUSIC
-
-function cleanTitle(value) {
-  return norm(
-    String(value || "")
-      .replace(
-        /\((?:feat|ft|featuring|remaster|remastered)[^)]*\)/ig,
-        ""
-      )
-      .replace(
-        /\[(?:feat|ft|featuring|remaster|remastered)[^\]]*\]/ig,
-        ""
-      )
-  );
-}
-
-function matchScore(track, item) {
-  const a = norm(track.artist);
+function catalogMatch(candidate, item) {
+  const a = norm(candidate.artist);
   const b = norm(item.artistName);
-  const x = cleanTitle(track.name);
-  const y = cleanTitle(item.trackName);
+  const x = norm(candidate.name);
+  const y = norm(item.trackName);
 
-  const artistOK =
-    a === b ||
+  const artistOK = a === b ||
     b.startsWith(a + " ") ||
     a.startsWith(b + " ");
 
-  if (!artistOK) return -1;
-  if (x === y) return 100;
-  if (y.startsWith(x + " ")) return 85;
-  if (x.startsWith(y + " ")) return 75;
+  const titleOK = x === y ||
+    y.startsWith(x + " ") ||
+    x.startsWith(y + " ");
 
-  return -1;
+  return artistOK && titleOK;
 }
 
-async function verifyOne(track) {
+async function verifyTrack(t) {
   for (const country of ["US", "PL"]) {
     try {
-      const params = new URLSearchParams({
-        term: track.artist + " " + track.name,
-        media: "music",
-        entity: "song",
-        country,
-        limit: "40"
-      });
+      const url = "https://itunes.apple.com/search?" +
+        new URLSearchParams({
+          term: `${t.artist} ${t.name}`,
+          media: "music",
+          entity: "song",
+          country,
+          limit: "30"
+        });
 
-      const data = await jsonFetch(
-        "https://itunes.apple.com/search?" + params,
-        {},
-        2500
+      const data = await fetchJSON(url, {}, 4800);
+      const match = (data.results || []).find(item =>
+        catalogMatch(t, item)
       );
 
-      const best = (data.results || [])
-        .map(item => ({
-          item,
-          score: matchScore(track, item)
-        }))
-        .filter(x => x.score >= 75)
-        .sort((a, b) => b.score - a.score)[0];
-
-      if (best) {
+      if (match) {
         return {
-          ...track,
+          artist: match.artistName,
+          name: match.trackName,
+          score: t.score,
+          aiFit: t.score,
+          rank: t.score,
+          source: t.fromLastfm && t.fromGroq
+            ? "lastfm+groq"
+            : t.fromLastfm
+              ? "lastfm"
+              : "groq",
           verified: true,
           album: {
-            name: best.item.collectionName || "",
-            artist: best.item.artistName || track.artist,
-            artwork: best.item.artworkUrl100 || "",
-            url: best.item.collectionViewUrl || ""
-          }
+            name: match.collectionName || "",
+            artist: match.artistName,
+            artwork: String(match.artworkUrl100 || "")
+              .replace(/100x100bb/ig, "600x600bb")
+          },
+          itunesUrl: match.trackViewUrl || ""
         };
       }
-    } catch {}
+    } catch {
+      // Spróbuj w drugim katalogu.
+    }
   }
-
-  return {
-    ...track,
-    verified: false
-  };
+  return null;
 }
 
-async function verifyAll(items) {
-  const results = new Array(items.length);
-  let next = 0;
+async function verifyAll(candidates, limit = 20) {
+  const verified = [];
+  const used = new Set();
 
-  async function worker() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await verifyOne(items[index]);
+  // Sprawdzamy od najwyżej ocenionych.
+  // Równoległe paczki ograniczają czas odpowiedzi.
+  for (let i = 0; i < candidates.length && verified.length < limit; i += 8) {
+    const batch = await Promise.all(
+      candidates.slice(i, i + 8).map(verifyTrack)
+    );
+
+    for (const t of batch) {
+      if (!t || used.has(key(t))) continue;
+      used.add(key(t));
+      verified.push(t);
+      if (verified.length >= limit) break;
     }
   }
 
-  await Promise.all(
-    Array.from(
-      {length: Math.min(8, items.length)},
-      worker
-    )
-  );
-
-  return results.filter(Boolean);
+  return verified
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
 }
 
-// KOŃCOWA OCENA
+module.exports = async function handler(req, res) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
 
-function scoreAITrack(item, mode) {
-  const fit = Math.max(
-    0,
-    Math.min(100, Number(item.fit) || 0)
-  );
-
-  const obscurity = Math.max(
-    0,
-    Math.min(100, Number(item.obscurity) || 0)
-  );
-
-  let rank;
-
-  if (mode === "underground") {
-    // Silniejszy wpływ niszowości.
-    rank = fit * 0.65 + obscurity * 0.35;
-
-    // Model sam ocenia niszowość, więc
-    // to filtr heurystyczny, nie gwarancja.
-    if (obscurity < 65) {
-      rank -= 35;
-    }
-  } else if (mode === "deep") {
-    rank = fit * 0.85 + obscurity * 0.15;
-  } else {
-    rank = fit;
-  }
-
-  return {fit, obscurity, rank};
-}
-
-async function aiSearch(query, mode) {
-  const generated = await generate(promptFor(query, mode));
-
-  const raw = Array.isArray(generated.data?.tracks)
-    ? generated.data.tracks.slice(0, 20)
-    : [];
-
-  const proposed = dedupe(
-    raw.map(item => {
-      const scores = scoreAITrack(item, mode);
-
-      // W trybie underground odrzucamy
-      // propozycje uznane przez model
-      // za zbyt popularne.
-      if (mode === "underground" &&
-          scores.obscurity < 65) {
-        return null;
-      }
-
-      const track = makeTrack(
-        item.artist,
-        item.name,
-        scores.fit,
-        generated.provider,
-        true
-      );
-
-      if (!track) return null;
-
-      track.obscurity = scores.obscurity;
-      track.rank = scores.rank;
-
-      return track;
-    }),
-    query
-  ).sort((a, b) => b.rank - a.rank);
-
-  const checked = await verifyAll(proposed);
-
-  // Potwierdzone utwory dostają mały bonus.
-  // Niepotwierdzonych nie usuwamy.
-  for (const track of checked) {
-    if (track.verified) {
-      track.rank += 2;
-    }
-  }
-
-  checked.sort((a, b) => b.rank - a.rank);
-
-  return {
-    status: "ok",
-    version: VERSION,
-    phase: "ai",
-    mode,
-    searchType: query.type,
-    provider: generated.provider,
-    model: generated.model,
-    aiUsed: true,
-    aiFound: proposed.length,
-    aiVerified: checked.filter(t => t.verified).length,
-    tracks: checked,
-    warnings: generated.warnings
-  };
-}
-
-// ENDPOINT
-
-export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({
       status: "error",
@@ -754,49 +493,72 @@ export default async function handler(req, res) {
     });
   }
 
-  const query = parseQuery(req.query.q);
-
-  if (!query) {
-    return res.status(400).json({
-      status: "error",
-      error: "Wpisz utwór lub opisz klimat."
-    });
-  }
-
-  const mode = ["deep", "underground", "mixed"]
-    .includes(req.query.mode)
+  const q = String(req.query.q || "").trim().slice(0, 3500);
+  const mode = ["deep", "underground", "mixed"].includes(req.query.mode)
     ? req.query.mode
     : "deep";
 
-  const phase =
-    req.query.phase === "ai" ? "ai" : "quick";
-
-  res.setHeader(
-    "Cache-Control",
-    phase === "ai"
-      ? "public, s-maxage=86400, stale-while-revalidate=604800"
-      : "public, s-maxage=3600, stale-while-revalidate=86400"
-  );
-
-  try {
-    const result = phase === "ai"
-      ? await aiSearch(query, mode)
-      : await quickSearch(query, mode);
-
-    return res.status(200).json(result);
-
-  } catch (error) {
-    res.setHeader("Cache-Control", "no-store");
-
-    return res.status(
-      phase === "ai" ? 503 : 500
-    ).json({
+  if (!q) {
+    return res.status(400).json({
       status: "error",
-      version: VERSION,
-      phase,
-      error: error.name === "AbortError"
-        ? "Przekroczono czas odpowiedzi API"
-        : String(error.message).slice(0, 400)
+      error: "Brak zapytania"
     });
   }
-}
+
+  try {
+    const parsed = parseInput(q);
+
+    // Etap 1: Last.fm
+    const lastfmTracks = await getLastfmCandidates(parsed);
+
+    // Etap 2: Groq zna już wyniki Last.fm.
+    let groqResult = {ratings: [], discoveries: []};
+    let aiError = null;
+
+    try {
+      groqResult = await askGroq(
+        q, parsed, mode, lastfmTracks
+      );
+    } catch (error) {
+      aiError = error.message;
+    }
+
+    if (!lastfmTracks.length && !groqResult.discoveries.length) {
+      throw Error(aiError || "Nie znaleziono rekomendacji");
+    }
+
+    // Etap 3: Jeden ranking, niezależnie od źródła.
+    const candidates = combineCandidates(
+      lastfmTracks, groqResult, parsed
+    );
+
+    // Etap 4: Potwierdzenie istnienia utworów.
+    const tracks = await verifyAll(candidates, 20);
+
+    res.setHeader(
+      "Cache-Control",
+      "s-maxage=1800, stale-while-revalidate=1800"
+    );
+
+    return res.status(200).json({
+      status: "ok",
+      version: VERSION,
+      type: parsed.type,
+      source: "lastfm-then-groq",
+      tracks,
+      diagnostics: {
+        lastfmCandidates: lastfmTracks.length,
+        groqDiscoveries: groqResult.discoveries.length,
+        verified: tracks.length,
+        groqError: aiError
+      }
+    });
+
+  } catch (error) {
+    return res.status(502).json({
+      status: "error",
+      version: VERSION,
+      error: error.message || "Błąd wyszukiwania"
+    });
+  }
+};
