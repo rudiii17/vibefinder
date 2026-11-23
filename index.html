@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050505">
-<title>Taster 2.1</title>
+<title>Taster 2.2</title>
 <style>
 :root{
   color-scheme:dark;
@@ -30,7 +30,8 @@ h2{font-size:21px;margin:32px 0 14px}
 p{line-height:1.5}
 .muted,.status{color:var(--muted)}
 .status{font-size:13px;overflow-wrap:anywhere}
-.error{color:#ff8585}
+.error{color:#ff8585!important}
+.success{color:#92dba7!important}
 .panel,.track{
   background:var(--panel);
   border:1px solid var(--border);
@@ -101,13 +102,13 @@ label{font-size:14px}
   color:white;text-decoration:none;border:1px solid #555;
   border-radius:10px;padding:10px 12px;
   font-size:12px;font-weight:700;
+  display:inline-flex;align-items:center;
 }
 .heart-button{
   display:inline-flex;align-items:center;justify-content:center;
   gap:7px;background:#1b1b1b;border:1px solid #484848;
   color:#ddd;padding:9px 12px;border-radius:10px;
   font-size:12px;font-weight:750;min-height:38px;
-  transition:background .15s,border-color .15s,color .15s;
 }
 .heart-button svg{
   width:19px;height:19px;fill:none;
@@ -121,7 +122,7 @@ label{font-size:14px}
 .heart-button:focus-visible{outline:2px solid white}
 .save-message{
   margin-top:9px;font-size:12px;color:var(--muted);
-  overflow-wrap:anywhere;
+  overflow-wrap:anywhere;line-height:1.5;
 }
 .page-info{color:var(--muted);text-align:center;font-size:13px}
 details{
@@ -187,7 +188,7 @@ summary{cursor:pointer;font-size:13px;font-weight:700}
 <main>
 
 <header>
-  <h1>Taste<span>r</span> <small>2.1</small></h1>
+  <h1>Taste<span>r</span> <small>2.2</small></h1>
   <p class="muted">Odkrywaj muzykę, której jeszcze nie znasz.</p>
 </header>
 
@@ -296,11 +297,12 @@ Wolny, psychodeliczny klimat, gitara w tle. Szukam podobnych utworów."></textar
 </section>
 
 <p class="info">
-  Taster 2.1 — rekomendacje z backendu Tastera,
+  Taster 2.2 — rekomendacje z backendu Tastera,
   weryfikacja utworów w Spotify.
-  Serduszko zapisuje utwory do Twojej biblioteki Spotify.
-  Aplikacja nie weryfikuje bezpośrednio podobieństwa nagrań
-  na podstawie ich dźwięku.
+  Serduszko próbuje zapisać utwór do biblioteki Spotify.
+  Możliwość zapisu zależy od uprawnień i dostępu przyznanego
+  aplikacji przez Spotify. Aplikacja nie weryfikuje
+  bezpośrednio podobieństwa nagrań na podstawie dźwięku.
 </p>
 
 </main>
@@ -310,8 +312,13 @@ Wolny, psychodeliczny klimat, gitara w tle. Szukam podobnych utworów."></textar
 
 const CLIENT_ID = '8dccb4e9bb33404a8363f0fe8a2f5675';
 const REDIRECT_URI = 'https://vibefinder-ecru.vercel.app/';
-const SCOPES =
-  'playlist-read-private playlist-read-collaborative user-library-modify user-library-read';
+const SCOPES = [
+  'playlist-read-private',
+  'playlist-read-collaborative',
+  'user-library-modify',
+  'user-library-read'
+].join(' ');
+
 const STORE = 'vf03_';
 const SPOTIFY_LIMIT = 10;
 
@@ -353,8 +360,11 @@ function prefix() {
 
 function read(key, fallback) {
   if (!prefix()) return fallback;
+
   try {
-    return JSON.parse(localStorage.getItem(prefix() + key)) ?? fallback;
+    return JSON.parse(
+      localStorage.getItem(prefix() + key)
+    ) ?? fallback;
   } catch {
     return fallback;
   }
@@ -362,10 +372,14 @@ function read(key, fallback) {
 
 function write(key, value) {
   if (!prefix()) return;
+
   try {
-    localStorage.setItem(prefix() + key, JSON.stringify(value));
+    localStorage.setItem(
+      prefix() + key,
+      JSON.stringify(value)
+    );
   } catch (error) {
-    console.warn('Nie udało się zapisać:', error);
+    console.warn('Błąd zapisu:', error);
   }
 }
 
@@ -376,7 +390,10 @@ function status(id, message, error = false) {
 
 function trackKey(t) {
   return norm(t.name) + '|' +
-    (t.artists || []).map(a => norm(a.name)).sort().join('|');
+    (t.artists || [])
+      .map(a => norm(a.name))
+      .sort()
+      .join('|');
 }
 
 function mode() {
@@ -410,8 +427,10 @@ function updateMode() {
     mixed:
       'Najszerszy wybór podobnych utworów, bez dodatkowego promowania ukrytych perełek lub undergroundu.'
   };
+
   $('modeDescription').textContent = descriptions[mode()];
   write('mode', mode());
+
   session = null;
   clearResults();
 }
@@ -420,8 +439,10 @@ function randomString(length) {
   const bytes = crypto.getRandomValues(
     new Uint8Array(Math.ceil(length / 2))
   );
+
   return Array.from(
-    bytes, b => b.toString(16).padStart(2, '0')
+    bytes,
+    b => b.toString(16).padStart(2, '0')
   ).join('').slice(0, length);
 }
 
@@ -439,6 +460,7 @@ function base64url(buffer) {
 async function login() {
   const verifier = randomString(64);
   const state = randomString(32);
+
   const hash = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(verifier)
@@ -456,13 +478,17 @@ async function login() {
       scope: SCOPES,
       code_challenge_method: 'S256',
       code_challenge: base64url(hash),
-      state
+      state,
+      show_dialog: 'true'
     });
 }
 
 async function exchange(code) {
   const verifier = sessionStorage.getItem('pkce_verifier');
-  if (!verifier) throw Error('Brak danych logowania.');
+
+  if (!verifier) {
+    throw Error('Brak danych logowania.');
+  }
 
   const response = await fetch(
     'https://accounts.spotify.com/api/token',
@@ -485,75 +511,148 @@ async function exchange(code) {
 
   if (!response.ok) {
     throw Error(
-      data.error_description || data.error || 'Błąd Spotify'
+      data.error_description ||
+      data.error ||
+      'Błąd logowania Spotify'
     );
   }
 
-  sessionStorage.setItem('spotify_token', data.access_token);
+  sessionStorage.setItem(
+    'spotify_token',
+    data.access_token
+  );
+
   sessionStorage.setItem(
     'spotify_scopes',
-    data.scope || SCOPES
+    data.scope || ''
   );
+
   sessionStorage.removeItem('pkce_verifier');
   sessionStorage.removeItem('oauth_state');
 }
 
-// SPOTIFY — API
+function logout() {
+  sessionStorage.removeItem('spotify_token');
+  sessionStorage.removeItem('spotify_scopes');
+  sessionStorage.removeItem('pkce_verifier');
+  sessionStorage.removeItem('oauth_state');
+
+  spotifyFavorites.clear();
+  favoriteButtons.clear();
+
+  user = null;
+  location.reload();
+}
+
+// SPOTIFY — API I DIAGNOSTYKA
 
 async function spotifyRequest(path, options = {}) {
   const token = sessionStorage.getItem('spotify_token');
-  if (!token) throw Error('Połącz Spotify.');
 
-  const response = await fetch(
-    'https://api.spotify.com/v1' + path,
-    {
-      ...options,
-      headers: {
-        Authorization: 'Bearer ' + token,
-        ...(options.headers || {})
+  if (!token) {
+    throw Error('Połącz Spotify.');
+  }
+
+  const method = options.method || 'GET';
+
+  let response;
+
+  try {
+    response = await fetch(
+      'https://api.spotify.com/v1' + path,
+      {
+        ...options,
+        headers: {
+          Authorization: 'Bearer ' + token,
+          ...(options.headers || {})
+        }
       }
-    }
-  );
+    );
+  } catch (error) {
+    throw Error(
+      'Nie udało się połączyć ze Spotify: ' +
+      error.message
+    );
+  }
 
   if (!response.ok) {
     let detail = '';
+    let raw = '';
 
     try {
-      const data = await response.json();
-      detail = data.error?.message || data.message || '';
+      raw = await response.text();
+
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+
+          const apiError = data.error;
+
+          detail =
+            typeof apiError === 'string'
+              ? apiError
+              : (
+                apiError?.message ||
+                apiError?.reason ||
+                data.message ||
+                data.error_description ||
+                ''
+              );
+        } catch {
+          detail = raw.slice(0, 250);
+        }
+      }
     } catch {}
+
+    console.error('Spotify API error:', {
+      status: response.status,
+      method,
+      path,
+      detail
+    });
 
     if (response.status === 401) {
       throw Error(
-        'Sesja Spotify wygasła. Rozłącz konto i zaloguj się ponownie.'
+        'Spotify 401 — sesja wygasła. ' +
+        'Rozłącz konto i zaloguj się ponownie.'
       );
     }
 
     if (response.status === 403) {
       throw Error(
-        'Spotify odmówiło dostępu (403). Sprawdź uprawnienia konta i połącz je ponownie.'
+        'Spotify 403 (' + method + ' ' +
+        path.split('?')[0] + ')' +
+        (detail ? ': ' + detail : ': brak szczegółów') +
+        '. Spotify odmówiło dostępu do tej operacji.'
       );
     }
 
     if (response.status === 429) {
       throw Error(
-        'Spotify ograniczyło liczbę zapytań. Spróbuj później.'
+        'Spotify 429 — limit zapytań. Spróbuj później.'
       );
     }
 
     throw Error(
       'Spotify ' + response.status +
+      ' (' + method + ' ' +
+      path.split('?')[0] + ')' +
       (detail ? ': ' + detail : '')
     );
   }
 
-  if (response.status === 204) return null;
+  if (response.status === 204) {
+    return null;
+  }
 
-  const contentType = response.headers.get('content-type') || '';
+  const contentType =
+    response.headers.get('content-type') || '';
 
-  return contentType.includes('application/json')
-    ? response.json()
-    : null;
+  if (contentType.includes('application/json')) {
+    return response.json();
+  }
+
+  return null;
 }
 
 async function api(path) {
@@ -561,15 +660,22 @@ async function api(path) {
 }
 
 async function spotifySearch(
-  query, type = 'track', offset = 0, limit = SPOTIFY_LIMIT
+  query,
+  type = 'track',
+  offset = 0,
+  limit = SPOTIFY_LIMIT
 ) {
   return api(
-    '/search?' + new URLSearchParams({
+    '/search?' +
+    new URLSearchParams({
       q: query,
       type,
       offset: String(offset),
       limit: String(
-        Math.min(Math.max(1, limit), SPOTIFY_LIMIT)
+        Math.min(
+          Math.max(1, limit),
+          SPOTIFY_LIMIT
+        )
       ),
       market: 'PL'
     })
@@ -582,73 +688,99 @@ async function fetchPages(path, max = 30) {
 
   for (let i = 0; next && i < max; i++) {
     const data = await api(
-      next.replace(/^https:\/\/api\.spotify\.com\/v1/, '')
+      next.replace(
+        /^https:\/\/api\.spotify\.com\/v1/,
+        ''
+      )
     );
-    items.push(...(data.items || []));
-    next = data.next;
+
+    items.push(...(data?.items || []));
+    next = data?.next || null;
   }
 
   return items;
 }
 
-// SPOTIFY — POLUBIONE UTWORY
+// SPOTIFY — SERDUSZKA
+
+function grantedScopes() {
+  return new Set(
+    (
+      sessionStorage.getItem('spotify_scopes') || ''
+    ).split(/\s+/).filter(Boolean)
+  );
+}
 
 function hasFavoritePermissions() {
-  const granted = (
-    sessionStorage.getItem('spotify_scopes') || ''
-  ).split(/\s+/);
+  const scopes = grantedScopes();
 
-  return granted.includes('user-library-modify') &&
-    granted.includes('user-library-read');
+  return (
+    scopes.has('user-library-modify') &&
+    scopes.has('user-library-read')
+  );
+}
+
+function requireFavoritePermissions() {
+  if (!hasFavoritePermissions()) {
+    throw Error(
+      'Brakuje uprawnień user-library-read lub ' +
+      'user-library-modify. Rozłącz Spotify i połącz ponownie.'
+    );
+  }
 }
 
 function favoritePath(ids) {
-  return '/me/tracks?' + new URLSearchParams({
-    ids: ids.join(',')
-  });
+  return '/me/tracks?' +
+    new URLSearchParams({
+      ids: ids.join(',')
+    });
 }
 
 async function checkSpotifyFavorites(ids) {
   if (!ids.length) return;
 
-  if (!hasFavoritePermissions()) {
-    throw Error(
-      'Połącz Spotify ponownie, aby korzystać z serduszek.'
-    );
-  }
+  requireFavoritePermissions();
 
-  const unique = [...new Set(ids.filter(Boolean))];
+  const unique = [
+    ...new Set(ids.filter(Boolean))
+  ];
 
   for (let i = 0; i < unique.length; i += 10) {
     const chunk = unique.slice(i, i + 10);
 
     const result = await api(
-      '/me/tracks/contains?' + new URLSearchParams({
+      '/me/tracks/contains?' +
+      new URLSearchParams({
         ids: chunk.join(',')
       })
     );
 
     if (!Array.isArray(result)) {
-      throw Error('Spotify nie zwróciło stanu polubionych.');
+      throw Error(
+        'Spotify nie zwróciło poprawnej listy polubionych.'
+      );
     }
 
     chunk.forEach((id, index) => {
-      spotifyFavorites.set(id, !!result[index]);
+      spotifyFavorites.set(
+        id,
+        result[index] === true
+      );
+
       updateFavoriteButton(id);
     });
   }
 }
 
 async function changeSpotifyFavorite(id, shouldSave) {
-  if (!hasFavoritePermissions()) {
-    throw Error(
-      'Połącz Spotify ponownie, aby zapisywać utwory.'
-    );
-  }
+  requireFavoritePermissions();
 
-  await spotifyRequest(favoritePath([id]), {
-    method: shouldSave ? 'PUT' : 'DELETE'
-  });
+  await spotifyRequest(
+    favoritePath([id]),
+    {
+      method: shouldSave ? 'PUT' : 'DELETE'
+    }
+  );
 
   spotifyFavorites.set(id, shouldSave);
   updateFavoriteButton(id);
@@ -662,6 +794,7 @@ function updateFavoriteButton(id) {
 
   button.classList.toggle('saved', saved);
   button.setAttribute('aria-pressed', String(saved));
+
   button.setAttribute(
     'aria-label',
     saved
@@ -670,8 +803,10 @@ function updateFavoriteButton(id) {
   );
 
   const label = button.querySelector('.heart-label');
+
   if (label) {
-    label.textContent = saved ? 'Polubiono' : 'Polub';
+    label.textContent =
+      saved ? 'Polubiono' : 'Polub';
   }
 }
 
@@ -680,16 +815,22 @@ async function refreshFavoriteButtons(items) {
     .map(item => item.track?.id)
     .filter(Boolean);
 
+  if (!ids.length) return;
+
   try {
     await checkSpotifyFavorites(ids);
   } catch (error) {
-    console.warn('Sprawdzanie polubionych:', error);
+    console.warn(
+      'Nie udało się sprawdzić polubionych:',
+      error
+    );
 
     for (const id of ids) {
       const button = favoriteButtons.get(id);
       if (!button) continue;
 
-      const message = button.closest('.track')
+      const message = button
+        .closest('.track')
         ?.querySelector('.save-message');
 
       if (message) {
@@ -702,6 +843,7 @@ async function refreshFavoriteButtons(items) {
 
 function createFavoriteButton(track, message) {
   const button = document.createElement('button');
+
   button.className = 'heart-button';
   button.type = 'button';
   button.title = 'Zapisz w Polubionych utworach Spotify';
@@ -710,6 +852,7 @@ function createFavoriteButton(track, message) {
     'http://www.w3.org/2000/svg',
     'svg'
   );
+
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
 
@@ -717,16 +860,19 @@ function createFavoriteButton(track, message) {
     'http://www.w3.org/2000/svg',
     'path'
   );
+
   path.setAttribute(
     'd',
     'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z'
   );
+
   svg.append(path);
 
   const label = document.createElement('span');
   label.className = 'heart-label';
 
   button.append(svg, label);
+
   favoriteButtons.set(track.id, button);
   updateFavoriteButton(track.id);
 
@@ -734,8 +880,11 @@ function createFavoriteButton(track, message) {
     if (button.disabled) return;
 
     button.disabled = true;
-    message.textContent = 'Aktualizuję Polubione w Spotify...';
-    message.classList.remove('error');
+
+    message.textContent =
+      'Łączę się z biblioteką Spotify...';
+
+    message.className = 'save-message';
 
     try {
       if (!spotifyFavorites.has(track.id)) {
@@ -753,9 +902,13 @@ function createFavoriteButton(track, message) {
       message.textContent = currentlySaved
         ? 'Usunięto z Polubionych na Spotify.'
         : 'Dodano do Polubionych na Spotify.';
+
+      message.classList.add('success');
+
     } catch (error) {
       message.textContent = error.message;
       message.classList.add('error');
+
     } finally {
       button.disabled = false;
     }
@@ -778,6 +931,7 @@ function saveProfile() {
 
 function restoreProfile() {
   const data = read('profile', null);
+
   if (!data?.analyzed) return false;
 
   profile = {
@@ -795,10 +949,12 @@ function restoreProfile() {
 function renderTaste() {
   const box = $('taste');
   box.replaceChildren();
+
   if (!profile.analyzed) return;
 
   const p = document.createElement('p');
   p.className = 'status';
+
   p.textContent =
     `${profile.analyzed} playlist · ` +
     `${profile.ids.size} utworów · ` +
@@ -813,11 +969,13 @@ function renderTaste() {
 
   for (const [id] of top) {
     const name = profile.names.get(id);
+
     if (!name) continue;
 
     const tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = name;
+
     tags.append(tag);
   }
 
@@ -825,7 +983,10 @@ function renderTaste() {
 }
 
 async function loadPlaylists() {
-  status('analysisStatus', 'Wczytuję playlisty...');
+  status(
+    'analysisStatus',
+    'Wczytuję playlisty...'
+  );
 
   playlists = (
     await fetchPages('/me/playlists?limit=10', 30)
@@ -833,6 +994,7 @@ async function loadPlaylists() {
 
   const selected = new Set(read('selected', []));
   const box = $('playlistList');
+
   box.replaceChildren();
 
   for (const playlist of playlists) {
@@ -863,7 +1025,8 @@ async function analyze() {
   if (analyzing) return;
 
   const ids = [
-    ...$('playlistList').querySelectorAll('input:checked')
+    ...$('playlistList')
+      .querySelectorAll('input:checked')
   ].map(input => input.value);
 
   if (!ids.length) {
@@ -901,7 +1064,10 @@ async function analyze() {
 
         for (const entry of entries) {
           const track = entry.item || entry.track;
-          if (!track?.id || !track.artists?.length) continue;
+
+          if (!track?.id || !track.artists?.length) {
+            continue;
+          }
 
           next.ids.add(track.id);
           next.keys.add(trackKey(track));
@@ -913,11 +1079,16 @@ async function analyze() {
               artist.id,
               (next.artists.get(artist.id) || 0) + 1
             );
-            next.names.set(artist.id, artist.name);
+
+            next.names.set(
+              artist.id,
+              artist.name
+            );
           }
         }
 
         next.analyzed++;
+
       } catch (error) {
         errors.push(error.message);
       }
@@ -925,6 +1096,7 @@ async function analyze() {
 
     if (next.analyzed) {
       profile = next;
+
       saveProfile();
       renderTaste();
 
@@ -942,6 +1114,7 @@ async function analyze() {
         true
       );
     }
+
   } finally {
     analyzing = false;
     $('analyze').disabled = false;
@@ -992,7 +1165,8 @@ async function identifyTrack(reference) {
     track =>
       norm(track.name) === norm(reference.title) &&
       track.artists.some(
-        artist => norm(artist.name) === norm(reference.artist)
+        artist =>
+          norm(artist.name) === norm(reference.artist)
       )
   ) || null;
 }
@@ -1001,6 +1175,7 @@ async function identifyTrack(reference) {
 
 async function discover(description, selectedMode) {
   const controller = new AbortController();
+
   const timer = setTimeout(
     () => controller.abort(),
     30000
@@ -1027,11 +1202,13 @@ async function discover(description, selectedMode) {
 
     if (data.status !== 'ok') {
       throw Error(
-        data.error || 'Backend nie zwrócił wyników.'
+        data.error ||
+        'Backend nie zwrócił wyników.'
       );
     }
 
     return data;
+
   } finally {
     clearTimeout(timer);
   }
@@ -1063,7 +1240,9 @@ function blocked(track) {
 }
 
 function eligible(track, s) {
-  if (!track?.id || !track.artists?.length) return false;
+  if (!track?.id || !track.artists?.length) {
+    return false;
+  }
 
   const key = trackKey(track);
 
@@ -1074,12 +1253,16 @@ function eligible(track, s) {
     profile.keys.has(key) ||
     rejected().has(track.id) ||
     blocked(track)
-  ) return false;
+  ) {
+    return false;
+  }
 
   if (
     s.referenceTrack &&
     key === trackKey(s.referenceTrack)
-  ) return false;
+  ) {
+    return false;
+  }
 
   const bad =
     /\b(skit|interlude|karaoke|tribute|podcast|commentary|interview)\b/i;
@@ -1087,12 +1270,15 @@ function eligible(track, s) {
   return !bad.test(track.name);
 }
 
-// WERYFIKACJA W SPOTIFY
+// WERYFIKACJA UTWORÓW W SPOTIFY
 
 function matchingTrack(track, candidate) {
   if (!track?.artists?.length) return false;
 
-  const title = norm(candidate.name || candidate.title);
+  const title = norm(
+    candidate.name || candidate.title
+  );
+
   const artist = norm(candidate.artist);
 
   if (!title || !artist) return false;
@@ -1188,8 +1374,13 @@ function buildCandidates(backend, selectedMode) {
         );
 
       if (!Number.isFinite(Number(item.rank))) {
-        if (item.source === 'lastfm_track') rank += 100;
-        if (item.source === 'lastfm_artist_top') rank -= 35;
+        if (item.source === 'lastfm_track') {
+          rank += 100;
+        }
+
+        if (item.source === 'lastfm_artist_top') {
+          rank -= 35;
+        }
 
         if (
           selectedMode === 'deep' &&
@@ -1222,11 +1413,18 @@ function buildCandidates(backend, selectedMode) {
     );
 }
 
-function makeSession(backend, selectedMode, referenceTrack) {
+function makeSession(
+  backend,
+  selectedMode,
+  referenceTrack
+) {
   return {
     mode: selectedMode,
     referenceTrack,
-    candidates: buildCandidates(backend, selectedMode),
+    candidates: buildCandidates(
+      backend,
+      selectedMode
+    ),
     cursor: 0,
     seenIds: new Set(),
     seenKeys: new Set(),
@@ -1302,6 +1500,7 @@ function collectAlbums(items) {
 
 function makeAlbumCard(entry) {
   const album = entry.album;
+
   const article = document.createElement('article');
   article.className = 'album-card';
 
@@ -1317,6 +1516,7 @@ function makeAlbumCard(entry) {
 
   const artist = document.createElement('div');
   artist.className = 'album-artist';
+
   artist.textContent = (
     album.artists || []
   ).map(a => a.name).join(', ');
@@ -1332,10 +1532,12 @@ function makeAlbumCard(entry) {
   const link = document.createElement('a');
   link.className = 'album-link';
   link.textContent = 'Spotify';
+
   link.href =
     album.external_urls?.spotify ||
     'https://open.spotify.com/album/' +
     encodeURIComponent(album.id);
+
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 
@@ -1364,8 +1566,13 @@ function renderAlbums() {
   $('albumResults').replaceChildren();
 
   for (const entry of chosen) {
-    albumSession.seen.add(albumKey(entry.album));
-    $('albumResults').append(makeAlbumCard(entry));
+    albumSession.seen.add(
+      albumKey(entry.album)
+    );
+
+    $('albumResults').append(
+      makeAlbumCard(entry)
+    );
   }
 
   if (chosen.length) {
@@ -1400,7 +1607,10 @@ function appendAlbumCandidates(items) {
 
   const existing = new Map(
     albumSession.albums.map(
-      entry => [albumKey(entry.album), entry]
+      entry => [
+        albumKey(entry.album),
+        entry
+      ]
     )
   );
 
@@ -1455,7 +1665,9 @@ async function fetchBatch(s, count = 10) {
     try {
       const track = await resolveCandidate(candidate);
 
-      if (!track || !eligible(track, s)) continue;
+      if (!track || !eligible(track, s)) {
+        continue;
+      }
 
       const key = trackKey(track);
 
@@ -1469,11 +1681,15 @@ async function fetchBatch(s, count = 10) {
         reason: candidate.reason,
         rank: candidate.rank
       });
+
     } catch (error) {
       s.spotifyErrors++;
       s.warnings.push(error.message);
 
-      if (/401|403|429|wygasła/i.test(error.message)) {
+      if (
+        /Spotify 401|Spotify 403|Spotify 429|wygasła/i
+          .test(error.message)
+      ) {
         throw error;
       }
 
@@ -1505,6 +1721,7 @@ function makeCard(item) {
     image.src = cover;
     image.alt = 'Okładka albumu';
     image.loading = 'lazy';
+
     article.append(image);
   }
 
@@ -1517,6 +1734,7 @@ function makeCard(item) {
 
   const artist = document.createElement('p');
   artist.className = 'track-artist';
+
   artist.textContent = (
     track.artists || []
   ).map(a => a.name).join(', ');
@@ -1538,18 +1756,22 @@ function makeCard(item) {
   const link = document.createElement('a');
   link.className = 'spotify-link';
   link.textContent = 'Spotify';
+
   link.href =
     track.external_urls?.spotify ||
     'https://open.spotify.com/track/' +
     encodeURIComponent(track.id);
+
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 
   const yes = document.createElement('button');
   yes.className = 'small';
+
   yes.textContent = liked()[track.id]
     ? 'Zapisano'
     : 'Pasuje';
+
   yes.disabled = !!liked()[track.id];
 
   yes.onclick = () => {
@@ -1564,6 +1786,7 @@ function makeCard(item) {
     };
 
     write('liked', data);
+
     yes.textContent = 'Zapisano';
     yes.disabled = true;
   };
@@ -1575,10 +1798,12 @@ function makeCard(item) {
   no.onclick = () => {
     const ids = rejected();
     ids.add(track.id);
+
     write('rejected', [...ids]);
 
     const data = liked();
     delete data[track.id];
+
     write('liked', data);
 
     favoriteButtons.delete(track.id);
@@ -1594,7 +1819,12 @@ function makeCard(item) {
     saveMessage
   );
 
-  actions.append(link, yes, no, heart);
+  actions.append(
+    link,
+    yes,
+    no,
+    heart
+  );
 
   body.append(
     title,
@@ -1614,12 +1844,15 @@ function renderBatch(items) {
   favoriteButtons.clear();
 
   for (const item of items) {
-    $('results').append(makeCard(item));
+    $('results').append(
+      makeCard(item)
+    );
   }
 
   appendAlbumCandidates(items);
 
   $('pageInfo').hidden = !items.length;
+
   $('pageInfo').textContent =
     `Zestaw ${session.batchNumber} · ` +
     `${items.length} nowych utworów`;
@@ -1635,8 +1868,6 @@ function renderBatch(items) {
     !items.length
   );
 
-  // Stan serduszek pobieramy z Spotify po pokazaniu wyników.
-  // Dzięki temu nie opóźniamy wyświetlenia rekomendacji.
   refreshFavoriteButtons(items);
 }
 
@@ -1646,6 +1877,7 @@ async function nextBatch() {
   if (busy || !session) return;
 
   busy = true;
+
   $('search').disabled = true;
   $('loadMore').disabled = true;
 
@@ -1665,20 +1897,29 @@ async function nextBatch() {
         behavior: 'smooth',
         block: 'start'
       });
+
     } else {
       $('loadMore').hidden = true;
 
       status(
         'searchStatus',
         'Nie znaleziono więcej propozycji.' +
-        (session.warnings.length
-          ? ' ' + session.warnings.at(-1)
-          : ''),
+        (
+          session.warnings.length
+            ? ' ' + session.warnings.at(-1)
+            : ''
+        ),
         true
       );
     }
+
   } catch (error) {
-    status('searchStatus', error.message, true);
+    status(
+      'searchStatus',
+      error.message,
+      true
+    );
+
   } finally {
     busy = false;
     $('search').disabled = false;
@@ -1724,6 +1965,7 @@ async function search() {
 
   busy = true;
   $('search').disabled = true;
+
   session = null;
   clearResults();
 
@@ -1734,6 +1976,7 @@ async function search() {
     );
 
     const selectedMode = mode();
+
     const backend = await discover(
       description,
       selectedMode
@@ -1776,7 +2019,12 @@ async function search() {
     renderBatch(batch);
 
   } catch (error) {
-    status('searchStatus', error.message, true);
+    status(
+      'searchStatus',
+      error.message,
+      true
+    );
+
   } finally {
     busy = false;
     $('search').disabled = false;
@@ -1796,21 +2044,36 @@ async function init() {
     try {
       await loadPlaylists();
     } catch (error) {
-      status('analysisStatus', error.message, true);
+      status(
+        'analysisStatus',
+        error.message,
+        true
+      );
     }
   };
 
   $('saveExcluded').onclick = () => {
-    write('excluded', $('excluded').value);
+    write(
+      'excluded',
+      $('excluded').value
+    );
+
     session = null;
     clearResults();
-    status('status', 'Wykluczenia zapisane.');
+
+    status(
+      'status',
+      'Wykluczenia zapisane.'
+    );
   };
 
   document.querySelectorAll(
     'input[name=discoveryMode]'
   ).forEach(input => {
-    input.addEventListener('change', updateMode);
+    input.addEventListener(
+      'change',
+      updateMode
+    );
   });
 
   document.querySelectorAll(
@@ -1828,10 +2091,16 @@ async function init() {
 
   updateMode();
 
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(
+    location.search
+  );
 
   if (params.has('code') || params.has('error')) {
-    history.replaceState({}, '', location.pathname);
+    history.replaceState(
+      {},
+      '',
+      location.pathname
+    );
 
     try {
       if (params.has('error')) {
@@ -1852,8 +2121,13 @@ async function init() {
       }
 
       await exchange(params.get('code'));
+
     } catch (error) {
-      status('status', error.message, true);
+      status(
+        'status',
+        error.message,
+        true
+      );
     }
   }
 
@@ -1865,37 +2139,33 @@ async function init() {
       box.replaceChildren();
 
       const name = document.createElement('strong');
+
       name.textContent =
         'Spotify: ' +
         (user.display_name || user.id);
 
-      const logout = document.createElement('button');
-      logout.className = 'small secondary';
-      logout.textContent = 'Rozłącz';
+      const disconnect = document.createElement('button');
+      disconnect.className = 'small secondary';
+      disconnect.textContent = 'Rozłącz';
+      disconnect.onclick = logout;
 
-      logout.onclick = () => {
-        sessionStorage.removeItem('spotify_token');
-        sessionStorage.removeItem('spotify_scopes');
-        spotifyFavorites.clear();
-        user = null;
-        location.reload();
-      };
+      box.append(name, disconnect);
 
-      box.append(name, logout);
       $('personalization').hidden = false;
-
       $('excluded').value = read('excluded', '');
+
       restoreProfile();
 
       if (hasFavoritePermissions()) {
         status(
           'status',
-          'Połączono ze Spotify. Możesz odkrywać i zapisywać utwory.'
+          'Połączono ze Spotify. Uprawnienia do biblioteki są przyznane.'
         );
       } else {
         status(
           'status',
-          'Połącz Spotify ponownie, aby aktywować serduszka.'
+          'Połączono Spotify, ale brakuje uprawnień do biblioteki.',
+          true
         );
 
         const reconnect = document.createElement('button');
@@ -1913,6 +2183,7 @@ async function init() {
 
       try {
         await loadPlaylists();
+
       } catch (error) {
         status(
           'analysisStatus',
@@ -1920,8 +2191,13 @@ async function init() {
           true
         );
       }
+
     } catch (error) {
-      status('status', error.message, true);
+      status(
+        'status',
+        error.message,
+        true
+      );
     }
   }
 }
