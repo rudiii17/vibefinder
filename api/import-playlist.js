@@ -1,5 +1,5 @@
 
-const VERSION = "3.8-import-test";
+const VERSION = "3.8.1-import-debug";
 
 function getPlaylistId(value) {
   const text = String(value || "").trim();
@@ -38,10 +38,6 @@ function cleanText(text) {
 }
 
 function parseHTML(html) {
-  // W publicznym odtwarzaczu tytuły występują
-  // jako h3, a wykonawcy jako h4.
-  // Nie zakładamy, że każdy element h3 to utwór.
-
   const headings = [
     ...html.matchAll(
       /<h([34])\b[^>]*>([\s\S]*?)<\/h\1>/gi
@@ -65,7 +61,6 @@ function parseHTML(html) {
 
     if (!name || !artist) continue;
 
-    // Zachowujemy oryginalne pozycje i duplikaty.
     tracks.push({
       position: tracks.length + 1,
       artist,
@@ -74,6 +69,24 @@ function parseHTML(html) {
   }
 
   return tracks;
+}
+
+function inspectHTML(html) {
+  return {
+    htmlLength: html.length,
+    hasNextData: html.includes("__NEXT_DATA__"),
+    hasTrackName: html.includes("trackName"),
+    hasTrackList: html.includes("trackList"),
+    hasAbstrakcja: html.toLowerCase().includes("abstrakcja"),
+    hasBlond: html.toLowerCase().includes("blond"),
+    hasH3: /<h3\b/i.test(html),
+    hasH4: /<h4\b/i.test(html),
+    hasScriptJSON: /<script[^>]+type=["']application\/json/i.test(html),
+    hasSpotifyEntity: html.includes("spotify:track:"),
+    title: cleanText(
+      html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""
+    ).slice(0, 120)
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -90,12 +103,16 @@ module.exports = async function handler(req, res) {
     });
   }
 
+  let debug = null;
+
   try {
     const id = getPlaylistId(req.query.url);
+
     const url =
       `https://open.spotify.com/embed/playlist/${id}`;
 
     const controller = new AbortController();
+
     const timer = setTimeout(
       () => controller.abort(),
       12000
@@ -122,17 +139,28 @@ module.exports = async function handler(req, res) {
     }
 
     const html = await response.text();
+
+    // DIAGNOSTYKA
+    debug = inspectHTML(html);
+
+    console.log(
+      "IMPORT DEBUG",
+      JSON.stringify(debug, null, 2)
+    );
+
+    // PRÓBA ODCZYTU UTWORÓW
     const tracks = parseHTML(html);
+
+    console.log("IMPORT TRACK COUNT", tracks.length);
 
     if (!tracks.length) {
       return res.status(422).json({
         status: "error",
         version: VERSION,
         error:
-          "Strona Spotify została pobrana, ale nie udało " +
-          "się odczytać utworów. Spotify mogło zmienić " +
-          "strukturę odtwarzacza.",
-        htmlLength: html.length
+          "Strona Spotify została pobrana, ale parser " +
+          "nie znalazł utworów. Sprawdź diagnostykę.",
+        debug
       });
     }
 
@@ -143,23 +171,24 @@ module.exports = async function handler(req, res) {
       source: "spotify-public-embed",
       count: tracks.length,
       complete: false,
-      completeness:
-        "unknown",
+      completeness: "unknown",
       warning:
-        "Nie można potwierdzić, że pobrano całą " +
-        "playlistę. Odtwarzacz może pokazywać tylko " +
-        "pierwsze 100 pozycji.",
+        "Nie potwierdzono pobrania całej playlisty. " +
+        "Odtwarzacz może udostępniać tylko część utworów.",
+      debug,
       tracks,
       first: tracks.slice(0, 5),
       last: tracks.slice(-5)
     });
 
   } catch (error) {
+    console.error("IMPORT ERROR", error.message);
+
     return res.status(502).json({
       status: "error",
       version: VERSION,
-      error: error.message
+      error: error.message,
+      debug
     });
   }
 };
-
