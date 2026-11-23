@@ -1,32 +1,39 @@
 
-const VERSION = "3.7.0";
+const VERSION = "3.8.2";
 
-const GROQ_MODEL =
+const GROQ_URL =
+  "https://api.groq.com/openai/v1/chat/completions";
+
+const MODEL =
   process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-const norm = s => String(s || "")
+const normalize = value => String(value || "")
   .normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/ł/g, "l")
   .toLowerCase()
-  .replace(/\s*[\[(](feat\.?|ft\.?|remaster|radio edit)[^\])]*[\])]/gi, "")
+  .replace(/\s*[\[(](feat\.?|ft\.?|remaster)[^\])]*[\])]/gi, "")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
-const key = t => norm(t.artist) + "|" + norm(t.name);
+const key = t =>
+  normalize(t.artist) + "|" + normalize(t.name);
 
-const clamp = (n, a = 0, b = 100) =>
-  Math.max(a, Math.min(b, Number(n) || 0));
+const clamp = n =>
+  Math.max(0, Math.min(100, Number(n) || 0));
 
-async function fetchJSON(url, options = {}, timeout = 8000) {
+async function getJSON(url, options = {}, timeout = 7000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+
   try {
     const response = await fetch(url, {
       ...options,
       signal: controller.signal
     });
+
     const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
       throw Error(
         data.error?.message ||
@@ -34,40 +41,53 @@ async function fetchJSON(url, options = {}, timeout = 8000) {
         `HTTP ${response.status}`
       );
     }
+
     return data;
   } finally {
     clearTimeout(timer);
   }
 }
 
-function parseInput(q) {
-  const lines = q.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+function parseInput(query) {
+  const lines = query.split(/\r?\n/)
+    .map(x => x.trim())
+    .filter(Boolean);
+
   const playlist = lines.some(x =>
     /^playlista:|^utwory referencyjne:/i.test(x)
   );
 
   const first = lines[0] || "";
+
   const match = !playlist
     ? first.match(/^(.+?)\s+[-–—]\s+(.+)$/)
     : null;
 
   const references = [];
+
   if (playlist) {
     let reading = false;
+
     for (const line of lines) {
       if (/^utwory referencyjne:/i.test(line)) {
         reading = true;
         continue;
       }
+
       if (/^(preferencje:|dodatkowe preferencje:|nie proponuj)/i.test(line)) {
         reading = false;
       }
+
       if (!reading) continue;
+
       const m = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
-      if (m) references.push({
-        artist: m[1].trim(),
-        name: m[2].trim()
-      });
+
+      if (m) {
+        references.push({
+          artist: m[1].trim(),
+          name: m[2].trim()
+        });
+      }
     }
   }
 
@@ -80,22 +100,11 @@ function parseInput(q) {
   };
 }
 
-function modeInstructions(mode) {
-  if (mode === "underground") return `
-Prefer genuinely lesser-known artists, but prioritize sonic
-similarity over obscurity. Do not invent obscure releases.`;
-  if (mode === "deep") return `
-Favor overlooked real songs and deep cuts, including songs
-by familiar artists. Popularity alone is not a negative.`;
-  return `
-Find the closest musical matches regardless of popularity.
-Mix familiar artists' other songs with similar new artists.`;
-}
-
 // LAST.FM
 
 async function lastfm(method, params) {
   if (!process.env.LASTFM_API_KEY) return {};
+
   const url = "https://ws.audioscrobbler.com/2.0/?" +
     new URLSearchParams({
       method,
@@ -104,53 +113,59 @@ async function lastfm(method, params) {
       autocorrect: "1",
       ...params
     });
-  return fetchJSON(url, {}, 6500);
+
+  return getJSON(url, {}, 5000);
 }
 
-async function similarToTrack(seed, limit = 12) {
+async function similarTracks(seed) {
   try {
     const data = await lastfm("track.getsimilar", {
       artist: seed.artist,
       track: seed.name,
-      limit: String(limit)
+      limit: "15"
     });
-    return (data.similartracks?.track || []).map(t => ({
-      artist: t.artist?.name || "",
-      name: t.name || "",
-      similarity: clamp(Number(t.match) * 100),
-      source: "lastfm"
-    })).filter(t => t.artist && t.name);
+
+    return (data.similartracks?.track || [])
+      .map(t => ({
+        artist: t.artist?.name || "",
+        name: t.name || "",
+        similarity: clamp(Number(t.match) * 100)
+      }))
+      .filter(t => t.artist && t.name);
   } catch {
     return [];
   }
 }
 
-async function similarToArtist(seed, limit = 5) {
+async function similarArtists(seed) {
   try {
     const data = await lastfm("artist.getsimilar", {
       artist: seed.artist,
-      limit: String(limit)
+      limit: "5"
     });
+
     const artists = (data.similarartists?.artist || [])
       .filter(a => a.name)
-      .slice(0, limit);
+      .slice(0, 5);
 
-    const results = await Promise.all(artists.map(async a => {
-      try {
-        const top = await lastfm("artist.gettoptracks", {
-          artist: a.name,
-          limit: "2"
-        });
-        return (top.toptracks?.track || []).map(t => ({
-          artist: a.name,
-          name: t.name,
-          similarity: clamp(Number(a.match) * 85),
-          source: "lastfm"
-        }));
-      } catch {
-        return [];
-      }
-    }));
+    const results = await Promise.all(
+      artists.map(async a => {
+        try {
+          const top = await lastfm("artist.gettoptracks", {
+            artist: a.name,
+            limit: "2"
+          });
+
+          return (top.toptracks?.track || []).map(t => ({
+            artist: a.name,
+            name: t.name,
+            similarity: clamp(Number(a.match) * 80)
+          }));
+        } catch {
+          return [];
+        }
+      })
+    );
 
     return results.flat();
   } catch {
@@ -158,127 +173,140 @@ async function similarToArtist(seed, limit = 5) {
   }
 }
 
-async function getLastfmCandidates(parsed) {
+async function collectLastfm(parsed) {
   if (!process.env.LASTFM_API_KEY) return [];
 
   let seeds = [];
-  if (parsed.type === "track") {
+
+  if (parsed.reference) {
     seeds = [parsed.reference];
-  } else if (parsed.type === "playlist") {
-    // Próbka z różnych miejsc playlisty.
+  } else if (parsed.references.length) {
     const refs = parsed.references;
-    const positions = [0, .25, .5, .75, 1];
-    seeds = positions
+
+    seeds = [0, .25, .5, .75, 1]
       .map(p => refs[Math.round(p * (refs.length - 1))])
       .filter(Boolean);
   }
 
-  if (!seeds.length) return [];
-
-  const uniqueSeeds = [...new Map(
+  seeds = [...new Map(
     seeds.map(s => [key(s), s])
   ).values()].slice(0, 5);
 
-  // Przetwarzamy nasiona równolegle, ale
-  // Groq uruchamiamy dopiero po tym etapie.
+  if (!seeds.length) return [];
+
   const batches = await Promise.all(
-    uniqueSeeds.map(s => similarToTrack(s, 12))
+    seeds.map(similarTracks)
   );
 
   let results = batches.flat();
 
-  if (parsed.type === "track" && results.length < 5) {
-    results.push(...await similarToArtist(parsed.reference, 5));
+  if (parsed.reference && results.length < 8) {
+    results.push(...await similarArtists(parsed.reference));
   }
 
-  const merged = new Map();
+  const unique = new Map();
+
   for (const t of results) {
     const k = key(t);
-    const existing = merged.get(k);
-    if (!existing) {
-      merged.set(k, {...t, appearances: 1});
+    const previous = unique.get(k);
+
+    if (!previous) {
+      unique.set(k, {...t, appearances: 1});
     } else {
-      existing.similarity = Math.max(
-        existing.similarity, t.similarity
+      previous.similarity = Math.max(
+        previous.similarity,
+        t.similarity
       );
-      existing.appearances++;
+      previous.appearances++;
     }
   }
 
-  return [...merged.values()]
+  return [...unique.values()]
     .map(t => ({
       ...t,
       similarity: clamp(
-        t.similarity + Math.min(12, (t.appearances - 1) * 4)
+        t.similarity + Math.min(10, (t.appearances - 1) * 4)
       )
     }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 30);
 }
 
-// GROQ: DOSTAJE WYNIKI LAST.FM
+// GROQ
 
-function buildPrompt(q, parsed, mode, lastfmTracks) {
-  const candidates = lastfmTracks.slice(0, 25).map((t, i) =>
-    `${i + 1}. ${t.artist} - ${t.name} (Last.fm similarity ${Math.round(t.similarity)}/100)`
-  ).join("\n");
+function modeRule(mode) {
+  if (mode === "underground") {
+    return "Prioritize lesser-known REAL artists, but sonic similarity matters more than obscurity.";
+  }
+
+  if (mode === "deep") {
+    return "Find overlooked REAL songs and deep cuts, including songs by familiar artists.";
+  }
+
+  return "Choose the closest musical matches regardless of popularity.";
+}
+
+function makePrompt(query, parsed, mode, lastfmTracks) {
+  const evidence = lastfmTracks.slice(0, 25)
+    .map((t, i) =>
+      `${i + 1}. ${t.artist} - ${t.name} | similarity ${Math.round(t.similarity)}`
+    )
+    .join("\n");
 
   return `
-You are Taster, a careful music discovery expert.
+You are Taster, an expert music discovery curator.
 
-User request:
-${q.slice(0, 2800)}
+USER REQUEST:
+${query.slice(0, 2800)}
 
-Search type: ${parsed.type}
+SEARCH TYPE:
+${parsed.type}
 
-Last.fm has ALREADY searched for related music.
-Use these results as strong evidence of musical similarity,
-especially for a specific reference song.
+LAST.FM EVIDENCE:
+${evidence || "No Last.fm evidence available."}
 
-LAST.FM CANDIDATES:
-${candidates || "No Last.fm evidence available."}
+INSTRUCTIONS:
+- Recommend REAL RELEASED songs with exact artist and title.
+- Never invent songs, artists, remixes or releases.
+- Focus on musical sound, production, mood, vocal delivery
+  and atmosphere rather than broad genre labels.
+- For a specific reference track, prioritize its unique sound.
+- For playlists, understand the whole supplied sample.
+- Include both other songs by familiar artists and
+  similar songs by potentially unfamiliar artists.
+- Do not recommend reference tracks.
+- Do not recommend albums.
+- Do not favor famous artists merely because they share
+  a genre or nationality.
+- Last.fm suggestions are useful evidence, not automatic winners.
+- Rate the Last.fm songs that genuinely fit.
+- Suggest additional real songs not in the Last.fm list.
+- ${modeRule(mode)}
 
-YOUR TASK:
-1. Rate the musical fit of Last.fm candidates.
-2. Discover additional REAL RELEASED songs.
-3. Find BOTH other songs by familiar artists and
-   similar songs by new artists.
-4. Focus on production, mood, vocals, tempo and sonic
-   character, not merely genre or nationality.
-5. Do not recommend famous rappers just because
-   the reference is rap.
-6. Never invent an artist, song title or remix.
-7. Do not recommend the user's reference tracks.
-8. Do not recommend albums.
-
-MODE:
-${modeInstructions(mode)}
-
-Return ONLY JSON:
+RETURN ONLY VALID JSON:
 {
   "ratings": [
-    {"artist":"Artist","name":"Song","fit":91}
+    {"artist":"Exact artist","name":"Exact song","fit":85}
   ],
   "discoveries": [
-    {"artist":"Artist","name":"Song","fit":88}
+    {"artist":"Exact artist","name":"Exact song","fit":88}
   ]
 }
 
 Rate up to 25 Last.fm candidates.
-Suggest 18-24 additional distinct songs.
-All fit scores must use ONE shared 0-100 scale.
-Rate actual musical fit, not popularity.
-No markdown or explanation.
+Produce 20-25 additional real discoveries.
+Use a consistent 0-100 musical-fit scale.
+No markdown, no explanation.
 `;
 }
 
-async function askGroq(q, parsed, mode, lastfmTracks) {
+async function askGroq(query, parsed, mode, lastfmTracks) {
   if (!process.env.GROQ_API_KEY) {
     throw Error("Brak GROQ_API_KEY");
   }
 
-  const data = await fetchJSON(
-    "https://api.groq.com/openai/v1/chat/completions",
+  const data = await getJSON(
+    GROQ_URL,
     {
       method: "POST",
       headers: {
@@ -286,74 +314,84 @@ async function askGroq(q, parsed, mode, lastfmTracks) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: GROQ_MODEL,
-        temperature: 0.35,
+        model: MODEL,
+        temperature: 0.3,
         max_completion_tokens: 4000,
         response_format: {type: "json_object"},
         messages: [
           {
             role: "system",
-            content: "You are an expert music curator. Return valid JSON only."
+            content: "You recommend real music. Return valid JSON only."
           },
           {
             role: "user",
-            content: buildPrompt(q, parsed, mode, lastfmTracks)
+            content: makePrompt(query, parsed, mode, lastfmTracks)
           }
         ]
       })
     },
-    22000
+    20000
   );
 
-  let content = data.choices?.[0]?.message?.content || "{}";
-  content = content.replace(/^```json\s*|^```\s*|```\s*$/g, "").trim();
-  const parsedJSON = JSON.parse(content);
+  const raw = String(
+    data.choices?.[0]?.message?.content || "{}"
+  ).replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
 
-  const normalize = t => ({
-    artist: String(t.artist || "").trim(),
-    name: String(t.name || t.title || "").trim(),
-    aiFit: clamp(t.fit ?? t.aiFit ?? 70)
-  });
+  const result = JSON.parse(raw);
+
+  function cleanList(list) {
+    return (Array.isArray(list) ? list : [])
+      .map(t => ({
+        artist: String(t.artist || "").trim(),
+        name: String(t.name || t.title || "").trim(),
+        fit: clamp(t.fit ?? 70)
+      }))
+      .filter(t => t.artist && t.name);
+  }
 
   return {
-    ratings: (Array.isArray(parsedJSON.ratings)
-      ? parsedJSON.ratings : []).map(normalize)
-      .filter(t => t.artist && t.name),
-    discoveries: (Array.isArray(parsedJSON.discoveries)
-      ? parsedJSON.discoveries : []).map(normalize)
-      .filter(t => t.artist && t.name)
+    ratings: cleanList(result.ratings),
+    discoveries: cleanList(result.discoveries)
   };
 }
 
-// JEDEN WSPÓLNY RANKING
+// ŁĄCZENIE I RANKING
 
-function combineCandidates(lastfmTracks, groqResult, parsed) {
+function rankCandidates(lastfmTracks, groq, parsed) {
   const merged = new Map();
 
   for (const t of lastfmTracks) {
     merged.set(key(t), {
-      ...t,
-      aiFit: null,
+      artist: t.artist,
+      name: t.name,
+      similarity: t.similarity,
+      fit: null,
       fromLastfm: true,
       fromGroq: false
     });
   }
 
-  for (const t of groqResult.ratings) {
+  for (const t of groq.ratings) {
     const existing = merged.get(key(t));
-    if (existing) existing.aiFit = t.aiFit;
+
+    if (existing) {
+      existing.fit = t.fit;
+    }
   }
 
-  for (const t of groqResult.discoveries) {
+  for (const t of groq.discoveries) {
     const k = key(t);
     const existing = merged.get(k);
+
     if (existing) {
-      existing.aiFit = t.aiFit;
+      existing.fit = t.fit;
       existing.fromGroq = true;
     } else {
       merged.set(k, {
-        ...t,
+        artist: t.artist,
+        name: t.name,
         similarity: null,
+        fit: t.fit,
         fromLastfm: false,
         fromGroq: true
       });
@@ -361,60 +399,57 @@ function combineCandidates(lastfmTracks, groqResult, parsed) {
   }
 
   const excluded = new Set(parsed.references.map(key));
-  if (parsed.reference) excluded.add(key(parsed.reference));
+
+  if (parsed.reference) {
+    excluded.add(key(parsed.reference));
+  }
 
   return [...merged.values()]
     .filter(t => !excluded.has(key(t)))
     .map(t => {
-      const ai = t.aiFit;
-      const lf = t.similarity;
-
-      // Jedna skala: ocena Groq jest główną oceną,
-      // Last.fm dostarcza dodatkowe potwierdzenie.
-      // Bez oceny Groq używamy ostrożniejszego
-      // przeliczenia podobieństwa Last.fm.
       let score;
-      if (ai != null && lf != null) {
-        score = ai * .75 + lf * .25;
-      } else if (ai != null) {
-        score = ai;
+
+      if (t.fit != null && t.similarity != null) {
+        score = t.fit * .8 + t.similarity * .2;
+      } else if (t.fit != null) {
+        score = t.fit;
       } else {
-        score = 55 + clamp(lf) * .3;
+        score = 52 + t.similarity * .3;
       }
 
-      // Mały bonus za niezależne potwierdzenie.
       if (t.fromLastfm && t.fromGroq) score += 3;
 
       return {
         ...t,
-        score: Math.round(clamp(score)),
-        aiFit: Math.round(clamp(score))
+        score: Math.round(clamp(score))
       };
     })
     .sort((a, b) => b.score - a.score);
 }
 
-// WERYFIKACJA W ITUNES
+// ITUNES — OKŁADKI I DODATKOWA WERYFIKACJA
 
-function catalogMatch(candidate, item) {
-  const a = norm(candidate.artist);
-  const b = norm(item.artistName);
-  const x = norm(candidate.name);
-  const y = norm(item.trackName);
+function sameCatalogTrack(t, item) {
+  const artist = normalize(t.artist);
+  const foundArtist = normalize(item.artistName);
+  const name = normalize(t.name);
+  const foundName = normalize(item.trackName);
 
-  const artistOK = a === b ||
-    b.startsWith(a + " ") ||
-    a.startsWith(b + " ");
+  const artistMatch =
+    artist === foundArtist ||
+    foundArtist.startsWith(artist + " ") ||
+    artist.startsWith(foundArtist + " ");
 
-  const titleOK = x === y ||
-    y.startsWith(x + " ") ||
-    x.startsWith(y + " ");
+  const nameMatch =
+    name === foundName ||
+    foundName.startsWith(name + " ") ||
+    name.startsWith(foundName + " ");
 
-  return artistOK && titleOK;
+  return artistMatch && nameMatch;
 }
 
-async function verifyTrack(t) {
-  for (const country of ["US", "PL"]) {
+async function findArtwork(t) {
+  for (const country of ["PL", "US"]) {
     try {
       const url = "https://itunes.apple.com/search?" +
         new URLSearchParams({
@@ -425,66 +460,71 @@ async function verifyTrack(t) {
           limit: "30"
         });
 
-      const data = await fetchJSON(url, {}, 4800);
-      const match = (data.results || []).find(item =>
-        catalogMatch(t, item)
+      const data = await getJSON(url, {}, 2500);
+
+      const found = (data.results || []).find(item =>
+        sameCatalogTrack(t, item)
       );
 
-      if (match) {
+      if (found) {
         return {
-          artist: match.artistName,
-          name: match.trackName,
-          score: t.score,
-          aiFit: t.score,
-          rank: t.score,
-          source: t.fromLastfm && t.fromGroq
-            ? "lastfm+groq"
-            : t.fromLastfm
-              ? "lastfm"
-              : "groq",
+          artist: found.artistName,
+          name: found.trackName,
           verified: true,
           album: {
-            name: match.collectionName || "",
-            artist: match.artistName,
-            artwork: String(match.artworkUrl100 || "")
-              .replace(/100x100bb/ig, "600x600bb")
-          },
-          itunesUrl: match.trackViewUrl || ""
+            name: found.collectionName || "",
+            artist: found.artistName,
+            artwork: String(found.artworkUrl100 || "")
+              .replace(/100x100bb/gi, "600x600bb")
+          }
         };
       }
-    } catch {
-      // Spróbuj w drugim katalogu.
-    }
+    } catch {}
   }
+
   return null;
 }
 
-async function verifyAll(candidates, limit = 20) {
-  const verified = [];
-  const used = new Set();
+async function enrichTracks(candidates) {
+  // Nie czekamy na okładki wszystkich utworów.
+  // Weryfikujemy tylko najwyżej ocenione 12.
+  const selected = candidates.slice(0, 20);
+  const artworkCount = Math.min(12, selected.length);
 
-  // Sprawdzamy od najwyżej ocenionych.
-  // Równoległe paczki ograniczają czas odpowiedzi.
-  for (let i = 0; i < candidates.length && verified.length < limit; i += 8) {
-    const batch = await Promise.all(
-      candidates.slice(i, i + 8).map(verifyTrack)
-    );
+  const artwork = await Promise.all(
+    selected.slice(0, artworkCount).map(findArtwork)
+  );
 
-    for (const t of batch) {
-      if (!t || used.has(key(t))) continue;
-      used.add(key(t));
-      verified.push(t);
-      if (verified.length >= limit) break;
-    }
-  }
+  return selected.map((t, i) => {
+    const found = i < artworkCount ? artwork[i] : null;
 
-  return verified
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+    return {
+      artist: found?.artist || t.artist,
+      name: found?.name || t.name,
+      score: t.score,
+      aiFit: t.score,
+      verified: !!found,
+      source: t.fromLastfm && t.fromGroq
+        ? "lastfm+groq"
+        : t.fromLastfm
+          ? "lastfm"
+          : "groq",
+      album: found?.album || {
+        name: "",
+        artist: t.artist,
+        artwork: ""
+      }
+    };
+  });
 }
 
+// GŁÓWNY ENDPOINT
+
 module.exports = async function handler(req, res) {
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader(
+    "Content-Type",
+    "application/json; charset=utf-8"
+  );
 
   if (req.method !== "GET") {
     return res.status(405).json({
@@ -493,12 +533,16 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const q = String(req.query.q || "").trim().slice(0, 3500);
-  const mode = ["deep", "underground", "mixed"].includes(req.query.mode)
-    ? req.query.mode
-    : "deep";
+  const query = String(req.query.q || "")
+    .trim()
+    .slice(0, 3500);
 
-  if (!q) {
+  const mode = ["deep", "underground", "mixed"]
+    .includes(req.query.mode)
+      ? req.query.mode
+      : "mixed";
+
+  if (!query) {
     return res.status(400).json({
       status: "error",
       error: "Brak zapytania"
@@ -506,51 +550,57 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const parsed = parseInput(q);
+    const parsed = parseInput(query);
 
-    // Etap 1: Last.fm
-    const lastfmTracks = await getLastfmCandidates(parsed);
+    // 1. Last.fm
+    const lastfmTracks = await collectLastfm(parsed);
 
-    // Etap 2: Groq zna już wyniki Last.fm.
-    let groqResult = {ratings: [], discoveries: []};
-    let aiError = null;
+    // 2. Groq otrzymuje wyniki Last.fm
+    let groq = {ratings: [], discoveries: []};
+    let groqError = null;
 
     try {
-      groqResult = await askGroq(
-        q, parsed, mode, lastfmTracks
+      groq = await askGroq(
+        query, parsed, mode, lastfmTracks
       );
-    } catch (error) {
-      aiError = error.message;
+    } catch (e) {
+      groqError = e.message;
     }
 
-    if (!lastfmTracks.length && !groqResult.discoveries.length) {
-      throw Error(aiError || "Nie znaleziono rekomendacji");
+    if (
+      !lastfmTracks.length &&
+      !groq.discoveries.length
+    ) {
+      throw Error(
+        groqError || "Nie znaleziono rekomendacji"
+      );
     }
 
-    // Etap 3: Jeden ranking, niezależnie od źródła.
-    const candidates = combineCandidates(
-      lastfmTracks, groqResult, parsed
+    // 3. Jeden wspólny ranking
+    const candidates = rankCandidates(
+      lastfmTracks, groq, parsed
     );
 
-    // Etap 4: Potwierdzenie istnienia utworów.
-    const tracks = await verifyAll(candidates, 20);
+    // 4. Okładki bez odrzucania niszowych utworów
+    const tracks = await enrichTracks(candidates);
 
     res.setHeader(
       "Cache-Control",
-      "s-maxage=1800, stale-while-revalidate=1800"
+      "no-store"
     );
 
     return res.status(200).json({
       status: "ok",
       version: VERSION,
       type: parsed.type,
-      source: "lastfm-then-groq",
       tracks,
       diagnostics: {
         lastfmCandidates: lastfmTracks.length,
-        groqDiscoveries: groqResult.discoveries.length,
-        verified: tracks.length,
-        groqError: aiError
+        groqDiscoveries: groq.discoveries.length,
+        totalCandidates: candidates.length,
+        returned: tracks.length,
+        verified: tracks.filter(t => t.verified).length,
+        groqError
       }
     });
 
@@ -558,7 +608,7 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({
       status: "error",
       version: VERSION,
-      error: error.message || "Błąd wyszukiwania"
+      error: error.message
     });
   }
 };
