@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<title>Taster 1.4</title>
+<title>Taster 1.4.2</title>
 <style>
 :root{
   color-scheme:dark;
@@ -41,7 +41,6 @@ h1 small{
   letter-spacing:0;
 }
 h2{font-size:21px;margin:32px 0 14px}
-h3{font-size:15px;margin:0 0 12px}
 p{line-height:1.5}
 .muted,.status{color:var(--muted)}
 .status{font-size:13px;overflow-wrap:anywhere}
@@ -255,7 +254,7 @@ summary{cursor:pointer;font-size:13px;font-weight:700}
 <main>
 
 <header>
-  <h1>Taste<span>r</span> <small>1.4</small></h1>
+  <h1>Taste<span>r</span> <small>1.4.2</small></h1>
   <p class="muted">
     Odkrywaj muzykę, której jeszcze nie znasz.
   </p>
@@ -372,7 +371,7 @@ Nocny, spokojny R&B. Szukam mniej znanych utworów w podobnym klimacie."></texta
 </button>
 
 <p class="info">
-  Taster 1.4 — rekomendacje na podstawie
+  Taster 1.4.2 — rekomendacje na podstawie
   ListenBrainz, Spotify i metadanych albumów.
   Ukryta perełka oznacza tutaj utwór mniej
   eksponowany, niekoniecznie mający mało
@@ -395,6 +394,7 @@ const SCOPES =
   'playlist-read-private playlist-read-collaborative';
 
 const STORE = 'vf03_';
+const SPOTIFY_LIMIT = 10;
 
 const $ = id => document.getElementById(id);
 
@@ -648,20 +648,25 @@ async function spotifySearch(
   query,
   type = 'track',
   offset = 0,
-  limit = 20
+  limit = SPOTIFY_LIMIT
 ) {
   return api(
     '/search?' + new URLSearchParams({
       q: query,
       type,
       offset: String(offset),
-      limit: String(limit),
+      limit: String(
+        Math.min(
+          Math.max(1, limit),
+          SPOTIFY_LIMIT
+        )
+      ),
       market: 'PL'
     })
   );
 }
 
-async function fetchPages(path, max = 12) {
+async function fetchPages(path, max = 30) {
   const items = [];
   let next = path;
 
@@ -750,7 +755,7 @@ async function loadPlaylists() {
   );
 
   playlists = (
-    await fetchPages('/me/playlists?limit=50', 10)
+    await fetchPages('/me/playlists?limit=10', 30)
   ).filter(p => p?.id);
 
   const selected = new Set(
@@ -823,8 +828,8 @@ async function analyze() {
         const entries = await fetchPages(
           '/playlists/' +
           encodeURIComponent(id) +
-          '/items?limit=50',
-          20
+          '/items?limit=10',
+          100
         );
 
         for (const entry of entries) {
@@ -886,17 +891,21 @@ async function analyze() {
 
 // OPIS MUZYKI
 
-function parseReference(text) {
-  for (let line of String(text).split('\n')) {
-    line = line.trim();
-
-    line = line.replace(
+function cleanArtistPrefix(value) {
+  return String(value)
+    .replace(
       /^(?:(?:utwory|piosenki|muzyka)\s+(?:podobne|podobna)?\s*(?:do|jak)?\s*|(?:podobne|podobnych)\s+(?:do|jak)\s*|(?:w stylu|typu|jak|do)\s+)/iu,
       ''
-    );
+    )
+    .trim();
+}
+
+function parseReference(text) {
+  for (let line of String(text).split('\n')) {
+    line = cleanArtistPrefix(line.trim());
 
     const match = line.match(
-      /^(.{2,65}?)\s+[-–—]\s+(.{2,110})$/u
+      /^(.{2,65}?)\s+[-–—]\s*(.{2,110})$/u
     );
 
     if (match) {
@@ -971,7 +980,7 @@ async function identifyArtist(name) {
     name,
     'artist',
     0,
-    20
+    10
   );
 
   return (data.artists?.items || []).find(
@@ -1139,8 +1148,6 @@ function makeTasks(seedArtist, related, styles, selectedMode) {
     });
   }
 
-  // Deep cuts: najpierw dyskografie,
-  // nie pierwsze wyniki wyszukiwania.
   if (seedArtist) {
     add('albums', seedArtist, 0);
     add('search', seedArtist, 0,
@@ -1161,8 +1168,6 @@ function makeTasks(seedArtist, related, styles, selectedMode) {
       norm(artist.name) === norm(seedArtist?.name)
     ) continue;
 
-    // ID z MusicBrainz nie jest ID Spotify.
-    // Spotify identyfikujemy po nazwie.
     add(
       'resolve',
       { name: artist.name },
@@ -1213,7 +1218,7 @@ async function fetchAlbumTask(s, task) {
     new URLSearchParams({
       include_groups: 'album,single',
       market: 'PL',
-      limit: '20',
+      limit: '10',
       offset: String(task.albumOffset)
     })
   );
@@ -1230,8 +1235,6 @@ async function fetchAlbumTask(s, task) {
     task.done = true;
   }
 
-  // Jednorazowo analizujemy ograniczoną liczbę
-  // albumów, żeby nie przekroczyć limitów API.
   const fresh = albums.filter(album => {
     if (!album?.id || task.albumIds.has(album.id)) {
       return false;
@@ -1243,31 +1246,47 @@ async function fetchAlbumTask(s, task) {
 
   for (const album of fresh) {
     try {
-      const result = await api(
-        '/albums/' +
-        encodeURIComponent(album.id) +
-        '/tracks?limit=50&market=PL'
-      );
+      let offset = 0;
+      let next = true;
+      let pages = 0;
 
-      const tracks = result.items || [];
+      while (next && pages < 8) {
+        const result = await api(
+          '/albums/' +
+          encodeURIComponent(album.id) +
+          '/tracks?' +
+          new URLSearchParams({
+            limit: '10',
+            offset: String(offset),
+            market: 'PL'
+          })
+        );
 
-      for (let i = 0; i < tracks.length; i++) {
-        const track = tracks[i];
+        const tracks = result.items || [];
 
-        // Albumowy utwór dostaje pełną okładkę
-        // i odnośnik, jeśli API je udostępnia.
-        track.album = {
-          id: album.id,
-          name: album.name,
-          images: album.images || []
-        };
+        for (let i = 0; i < tracks.length; i++) {
+          const track = tracks[i];
 
-        addCandidate(s, track, {
-          source: 'album',
-          position: track.track_number || i + 1,
-          albumSize: album.total_tracks || tracks.length,
-          artistRank: task.rank
-        });
+          track.album = {
+            id: album.id,
+            name: album.name,
+            images: album.images || []
+          };
+
+          addCandidate(s, track, {
+            source: 'album',
+            position:
+              track.track_number || offset + i + 1,
+            albumSize:
+              album.total_tracks || tracks.length,
+            artistRank: task.rank
+          });
+        }
+
+        offset += tracks.length;
+        pages++;
+
+        next = !!result.next && tracks.length > 0;
       }
     } catch (error) {
       s.warnings.push(
@@ -1282,7 +1301,7 @@ async function fetchSearchTask(s, task) {
     task.query,
     'track',
     task.offset,
-    20
+    10
   );
 
   const tracks = data.tracks?.items || [];
@@ -1329,8 +1348,6 @@ async function fetchTask(s, task) {
 
     if (!artist?.id) return;
 
-    // Po identyfikacji wykonawcy dokładamy
-    // przeszukiwanie jego albumów.
     const already = s.tasks.some(
       item =>
         item.type === 'albums' &&
@@ -1367,8 +1384,6 @@ function score(item, s) {
 
   let value = 0;
 
-  // Powiązania wykonawców z ListenBrainz
-  // są wskazówką, nie gwarancją podobieństwa.
   value += Math.max(
     0,
     24 - item.artistRank * 1.2
@@ -1379,21 +1394,14 @@ function score(item, s) {
   }
 
   if (s.mode === 'deep') {
-    // Głębsze pozycje z albumów.
     if (item.position >= 5) value += 16;
     if (item.position >= 8) value += 10;
-
     if (item.albumSize >= 8) value += 8;
-
     if (item.position <= 2) value -= 15;
-
-    // Single nie są automatycznie odrzucane.
     if (item.albumSize <= 2) value -= 8;
   }
 
   if (s.mode === 'underground') {
-    // Nie znamy liczby miesięcznych słuchaczy.
-    // Nie udajemy, że znamy tę statystyk.
     if (item.artistRank > 0) value += 12;
     if (item.source === 'album') value += 6;
   }
@@ -1436,8 +1444,6 @@ function chooseBatch(s, count) {
 
     const used = counts.get(artistId) || 0;
 
-    // Nie pozwalamy, żeby jedna osoba
-    // zdominowała całą dziesiątkę.
     if (used >= 3) continue;
 
     counts.set(artistId, used + 1);
@@ -1493,8 +1499,6 @@ async function fetchBatch(s, count = 10) {
       task.errors++;
       s.warnings.push(error.message);
 
-      // Przy błędach 403 nie próbujemy
-      // w nieskończoność tego samego endpointu.
       if (
         task.errors >= 2 ||
         /403|401|429/.test(error.message)
@@ -1921,6 +1925,12 @@ async function init() {
     };
   });
 
+  // Wersja 1.4.2 startuje od deep,
+  // niezależnie od trybu zapisanego w 1.3.
+  document.querySelector(
+    'input[name=discoveryMode][value=deep]'
+  ).checked = true;
+
   updateMode();
 
   const params = new URLSearchParams(
@@ -2002,44 +2012,15 @@ async function init() {
         ''
       );
 
-      // Domyślnie Ukryte perełki.
-      // Wcześniejszy tryb mixed z 1.3
-      // nie nadpisuje nowego domyślnego.
-      const saved = read('mode', 'deep');
-
-      const selected = [
-        'deep',
-        'underground',
-        'mixed'
-      ].includes(saved)
-        ? saved
-        : 'deep';
-
-      const radio = document.querySelector(
-        'input[name=discoveryMode][value="' +
-        selected + '"]'
-      );
-
-      if (radio) radio.checked = true;
-
-      updateMode();
+      restoreProfile();
 
       status(
         'status',
         'Połączono ze Spotify. Możesz odkrywać muzykę.'
       );
 
-      const restored = restoreProfile();
-
       try {
         await loadPlaylists();
-
-        if (restored) {
-          status(
-            'analysisStatus',
-            'Przywrócono zapisany profil muzyczny.'
-          );
-        }
       } catch (error) {
         status(
           'analysisStatus',
