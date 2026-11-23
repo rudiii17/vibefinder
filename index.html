@@ -4,85 +4,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VibeFinder 0.5</title>
+<meta name="theme-color" content="#0c0b10">
+<title>VibeFinder 0.5.1</title>
 <style>
 :root{
  color-scheme:dark;
- font-family:system-ui,-apple-system,sans-serif
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+ --bg:#0c0b10;
+ --panel:#18161f;
+ --panel2:#211e2b;
+ --border:#353040;
+ --text:#f7f6fa;
+ --muted:#a9a4b4;
+ --purple:#7c3aed;
+ --purple-hover:#6d28d9;
+ --error:#ff929e;
 }
 *{box-sizing:border-box}
-body{background:#101014;color:#f5f5f7;margin:0}
-main{max-width:750px;margin:auto;padding:35px 18px 80px}
-h1{font-size:38px;margin:0}
-h1 span{color:#1ed760}
-h2{font-size:21px;margin:30px 0 12px}
-.muted,small{color:#aaaab5}
+body{
+ background:var(--bg);
+ color:var(--text);
+ margin:0;
+}
+main{
+ max-width:750px;
+ margin:auto;
+ padding:34px 18px 90px;
+}
+h1{
+ font-size:38px;
+ letter-spacing:-1.5px;
+ margin:0;
+}
+h1 span{color:var(--purple)}
+h1 small{
+ font-size:13px;
+ letter-spacing:0;
+ font-weight:500;
+ color:var(--muted);
+}
+h2{
+ font-size:20px;
+ letter-spacing:-.4px;
+ margin:32px 0 12px;
+}
 p{line-height:1.55}
+.muted,small{color:var(--muted)}
 button,input,textarea{font:inherit}
 button{
- background:#1ed760;
- color:#101014;
- border:0;
+ background:var(--purple);
+ color:#fff;
+ border:1px solid transparent;
  border-radius:25px;
  padding:12px 18px;
  font-weight:700;
- cursor:pointer
+ cursor:pointer;
+ transition:background .15s,border-color .15s;
 }
-button:disabled{opacity:.5;cursor:wait}
-.secondary{background:#303039;color:white}
-.tiny{padding:7px 11px;font-size:13px}
+button:hover{background:var(--purple-hover)}
+button:disabled{
+ opacity:.55;
+ cursor:wait;
+}
+.secondary{
+ background:var(--panel2);
+ color:#fff;
+ border-color:var(--border);
+}
+.secondary:hover{
+ background:#302b3d;
+ border-color:var(--purple);
+}
+.outline{
+ background:transparent;
+ border:1px solid var(--purple);
+ color:#fff;
+}
+.outline:hover{background:#27183e}
+.tiny{
+ padding:8px 12px;
+ font-size:13px;
+}
 textarea,input[type=text]{
- background:#202027;
- color:white;
- border:1px solid #444451;
- border-radius:12px;
+ background:#131119;
+ color:#fff;
+ border:1px solid var(--border);
+ border-radius:13px;
  padding:14px;
- width:100%
+ width:100%;
+ outline:none;
 }
-textarea{min-height:125px;resize:vertical}
+textarea:focus,input[type=text]:focus{
+ border-color:var(--purple);
+}
+textarea{
+ min-height:135px;
+ resize:vertical;
+}
 .panel,.track{
- background:#1b1b22;
- border:1px solid #303039;
- border-radius:16px;
- padding:16px;
- margin:12px 0
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:17px;
+ padding:17px;
+ margin:12px 0;
 }
-.line{display:flex;align-items:center;gap:12px;margin:10px 0}
-.line input{accent-color:#1ed760;width:18px;height:18px}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
-.track{display:flex;gap:12px}
+.line{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ margin:12px 0;
+}
+.line input{
+ accent-color:var(--purple);
+ width:18px;
+ height:18px;
+ flex-shrink:0;
+}
+.row{
+ display:flex;
+ gap:9px;
+ flex-wrap:wrap;
+ align-items:center;
+}
+.track{
+ display:flex;
+ gap:13px;
+}
 .track img{
- width:66px;
- height:66px;
+ width:70px;
+ height:70px;
  object-fit:cover;
- border-radius:8px
+ border-radius:10px;
+ flex-shrink:0;
 }
-.track .body{flex:1;min-width:0}
-.track a{color:#1ed760}
+.track .body{
+ flex:1;
+ min-width:0;
+}
 .track strong{overflow-wrap:anywhere}
-.error{color:#ff9292}
-.ok{color:#1ed760}
+.track a{
+ color:#ad82ff;
+ font-weight:600;
+ text-decoration:none;
+}
+.track a:hover{text-decoration:underline}
+.track p{margin:5px 0}
+.track .row{margin-top:10px}
+.error{color:var(--error)}
+.ok{color:#b899ff}
 .pill{
  display:inline-block;
- background:#303039;
- padding:5px 10px;
+ background:#2a203a;
+ border:1px solid #46305e;
+ padding:6px 11px;
  border-radius:18px;
  margin:4px;
- font-size:13px
+ font-size:13px;
 }
-.full{width:100%;margin-top:12px}
-.hint{font-size:13px;color:#aaaab5}
-#playlistList{max-height:320px;overflow:auto}
+.full{
+ width:100%;
+ margin-top:12px;
+}
+.hint{
+ font-size:13px;
+ color:var(--muted);
+}
+#playlistList{
+ max-height:320px;
+ overflow:auto;
+}
 #results{margin-top:20px}
+#loadMore{margin-top:20px}
+#account{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ flex-wrap:wrap;
+}
 [hidden]{display:none!important}
 </style>
 </head>
-
 <body>
 <main>
 
-<h1>Vibe<span>Finder</span> <small>0.5</small></h1>
-<p class="muted">Odkrywaj muzykę bliższą Twojemu gustowi.</p>
+<h1>Vibe<span>Finder</span> <small>0.5.1</small></h1>
+<p class="muted">
+ Odkrywaj muzykę dopasowaną do Twojego klimatu.
+</p>
 
 <section class="panel">
  <div id="account">
@@ -93,18 +201,19 @@ textarea{min-height:125px;resize:vertical}
 
 <section id="personalization" hidden>
  <h2>1. Twoje playlisty</h2>
-
  <div class="panel">
   <p class="muted">
-   Zaznacz playlisty, które mają kształtować rekomendacje.
-   Dostęp do utworów zależy od uprawnień Spotify.
+   Wybierz playlisty, na podstawie których
+   VibeFinder ma poznawać Twój gust.
   </p>
 
   <div id="playlistList"></div>
 
   <div class="row">
    <button id="analyze">Analizuj zaznaczone</button>
-   <button id="reload" class="secondary">Odśwież playlisty</button>
+   <button id="reload" class="secondary">
+    Odśwież playlisty
+   </button>
   </div>
 
   <p id="analysisStatus" class="muted" role="status"></p>
@@ -112,7 +221,6 @@ textarea{min-height:125px;resize:vertical}
  </div>
 
  <h2>2. Wykluczenia</h2>
-
  <div class="panel">
   <label for="excluded">
    Wykonawcy, których nie chcesz w wynikach
@@ -125,7 +233,9 @@ textarea{min-height:125px;resize:vertical}
    placeholder="Np. sanah, Dawid Podsiadło"
   >
 
-  <p class="hint">Zapisuje się tylko na tym urządzeniu.</p>
+  <p class="hint">
+   Wykluczenia zapisują się na tym urządzeniu.
+  </p>
 
   <button id="saveExcluded" class="secondary">
    Zapisz wykluczenia
@@ -133,20 +243,22 @@ textarea{min-height:125px;resize:vertical}
  </div>
 </section>
 
-<h2>3. Opisz klimat</h2>
+<h2>3. Opisz swój vibe</h2>
 
 <textarea
  id="vibe"
- placeholder="Np. wolny melancholijny rap, przesterowany wokal, gitara elektryczna, nocny klimat..."
+ placeholder="Np. powolne melodyjne bity, przesterowany wokal, polski underground, nocny klimat, coś podobnego do..."
 ></textarea>
 
-<button id="search" class="full">Odkryj utwory</button>
+<button id="search" class="full">
+ Odkryj utwory
+</button>
 
 <p id="searchStatus" role="status" class="muted"></p>
 
 <div id="results"></div>
 
-<button id="loadMore" class="full secondary" hidden>
+<button id="loadMore" class="full outline" hidden>
  Pokaż kolejne 10
 </button>
 
@@ -159,30 +271,30 @@ const CLIENT_ID='8dccb4e9bb33404a8363f0fe8a2f5675';
 const REDIRECT_URI='https://vibefinder-ecru.vercel.app/';
 const SCOPES='playlist-read-private playlist-read-collaborative';
 
-// Zachowujemy stary klucz, żeby nie stracić ocen i wykluczeń.
+// Zachowujemy stare oceny, playlisty i wykluczenia.
 const STORE='vf03_';
 
 const $=id=>document.getElementById(id);
 
+const norm=s=>String(s||'')
+ .normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'')
+ .toLowerCase()
+ .trim();
+
 let profile={
  tracks:new Set(),
+ trackKeys:new Set(),
  artists:new Map(),
  artistNames:new Map(),
  analyzed:0
 };
 
 let playlists=[];
-
-// Wyniki bieżącego wyszukiwania.
 let discoveryResults=[];
 let discoveryOffset=0;
 let searchErrors=[];
-
-const norm=s=>(s||'')
- .normalize('NFD')
- .replace(/[\u0300-\u036f]/g,'')
- .toLowerCase()
- .trim();
+let searching=false;
 
 function randomString(n){
  const a=crypto.getRandomValues(new Uint8Array(n));
@@ -230,7 +342,7 @@ async function exchange(code){
  const verifier=sessionStorage.getItem('pkce_verifier');
 
  if(!verifier){
-  throw Error('Brak weryfikatora logowania. Spróbuj ponownie.');
+  throw Error('Brak weryfikatora logowania.');
  }
 
  const r=await fetch(
@@ -279,31 +391,45 @@ async function api(path){
   }
  );
 
- if(r.status===401){
-  throw Error(
-   'Sesja wygasła. Rozłącz konto i zaloguj się ponownie.'
-  );
- }
-
- if(r.status===403){
-  throw Error(
-   'Spotify odmówiło dostępu (403). Sprawdź uprawnienia aplikacji.'
-  );
- }
-
- if(r.status===429){
-  throw Error('Limit Spotify (429). Spróbuj później.');
- }
-
  if(!r.ok){
-  throw Error('Błąd Spotify: '+r.status);
+  let detail='';
+
+  try{
+   const body=await r.json();
+   detail=body.error?.message||
+    body.error_description||
+    '';
+  }catch(e){}
+
+  if(r.status===401){
+   throw Error(
+    'Sesja Spotify wygasła. Rozłącz konto i zaloguj się ponownie.'
+   );
+  }
+
+  if(r.status===403){
+   throw Error(
+    'Spotify odmówiło dostępu (403).'
+   );
+  }
+
+  if(r.status===429){
+   throw Error(
+    'Limit zapytań Spotify (429). Spróbuj później.'
+   );
+  }
+
+  throw Error(
+   'Błąd Spotify '+r.status+
+   (detail?': '+detail:'')
+  );
  }
 
  return r.json();
 }
 
 async function fetchPages(path,maxPages=10){
- let out=[];
+ const out=[];
  let next=path;
 
  for(let i=0;next&&i<maxPages;i++){
@@ -330,7 +456,6 @@ function resetDiscovery(){
  discoveryResults=[];
  discoveryOffset=0;
  searchErrors=[];
-
  $('results').replaceChildren();
  $('loadMore').hidden=true;
 }
@@ -382,6 +507,20 @@ async function loadPlaylists(){
  );
 }
 
+function trackKey(t){
+ const artists=(t.artists||[])
+  .map(a=>norm(a.name))
+  .sort()
+  .join('|');
+
+ return norm(t.name)+'|'+artists;
+}
+
+function isAlreadySaved(t){
+ return profile.tracks.has(t.id)||
+  profile.trackKeys.has(trackKey(t));
+}
+
 async function analyze(){
  const ids=[
   ...$('playlistList').querySelectorAll('input:checked')
@@ -406,6 +545,7 @@ async function analyze(){
 
  profile={
   tracks:new Set(),
+  trackKeys:new Set(),
   artists:new Map(),
   artistNames:new Map(),
   analyzed:0
@@ -413,52 +553,55 @@ async function analyze(){
 
  const failed=[];
 
- for(let i=0;i<ids.length;i++){
-  const id=ids[i];
-  const p=playlists.find(x=>x.id===id);
+ try{
+  for(let i=0;i<ids.length;i++){
+   const id=ids[i];
+   const p=playlists.find(x=>x.id===id);
 
-  setStatus(
-   'analysisStatus',
-   `Analizuję ${i+1}/${ids.length}: ${p?.name||id}`
-  );
-
-  try{
-   const items=await fetchPages(
-    '/playlists/'+encodeURIComponent(id)+
-    '/items?limit=50',
-    20
+   setStatus(
+    'analysisStatus',
+    `Analizuję ${i+1}/${ids.length}: ${p?.name||id}`
    );
 
-   for(const item of items){
-    const t=item.item||item.track;
+   try{
+    const items=await fetchPages(
+     '/playlists/'+encodeURIComponent(id)+
+     '/items?limit=50',
+     20
+    );
 
-    if(!t||t.type!=='track'||!t.id){
-     continue;
+    for(const item of items){
+     const t=item.item||item.track;
+
+     if(!t||t.type!=='track'||!t.id){
+      continue;
+     }
+
+     profile.tracks.add(t.id);
+     profile.trackKeys.add(trackKey(t));
+
+     for(const a of t.artists||[]){
+      if(!a.id)continue;
+
+      profile.artists.set(
+       a.id,
+       (profile.artists.get(a.id)||0)+1
+      );
+
+      profile.artistNames.set(a.id,a.name);
+     }
     }
 
-    profile.tracks.add(t.id);
-
-    for(const a of t.artists||[]){
-     if(!a.id)continue;
-
-     profile.artists.set(
-      a.id,
-      (profile.artists.get(a.id)||0)+1
-     );
-
-     profile.artistNames.set(a.id,a.name);
-    }
+    profile.analyzed++;
+   }catch(e){
+    failed.push(
+     (p?.name||id)+': '+e.message
+    );
    }
-
-   profile.analyzed++;
-  }catch(e){
-   failed.push(
-    (p?.name||id)+': '+e.message
-   );
   }
+ }finally{
+  $('analyze').disabled=false;
  }
-
- $('analyze').disabled=false;
 
  const top=[
   ...profile.artists.entries()
@@ -468,10 +611,9 @@ async function analyze(){
  taste.replaceChildren();
 
  const p=document.createElement('p');
-
  p.textContent=
   `Przeanalizowano ${profile.analyzed} playlist, `+
-  `${profile.tracks.size} unikalnych utworów, `+
+  `${profile.tracks.size} utworów, `+
   `${profile.artists.size} wykonawców.`;
 
  taste.append(p);
@@ -644,7 +786,6 @@ function card(t,reason){
  name.textContent=t.name;
 
  const artist=document.createElement('p');
- artist.style.margin='5px 0';
  artist.textContent=(t.artists||[])
   .map(a=>a.name)
   .join(', ');
@@ -657,7 +798,7 @@ function card(t,reason){
  row.className='row';
 
  const link=document.createElement('a');
- link.textContent='Spotify';
+ link.textContent='Otwórz w Spotify';
  link.href=t.external_urls?.spotify||
   'https://open.spotify.com';
  link.target='_blank';
@@ -747,15 +888,12 @@ function makeDiscoveryCard(t,reason){
  };
 
  row.append(yes,no);
-
  return el;
 }
 
-// Pokazuje kolejne maksymalnie 10 propozycji.
 function showNextResults(){
  const batch=[];
 
- // Pomijamy utwory odrzucone po wyszukiwaniu.
  while(
   discoveryOffset<discoveryResults.length&&
   batch.length<10
@@ -763,43 +901,32 @@ function showNextResults(){
   const item=discoveryResults[discoveryOffset];
   discoveryOffset++;
 
-  if(rejected().has(item.track.id)){
-   continue;
-  }
-
-  if(profile.tracks.has(item.track.id)){
-   continue;
-  }
-
-  if(excludedTrack(item.track)){
-   continue;
-  }
+  if(rejected().has(item.track.id))continue;
+  if(isAlreadySaved(item.track))continue;
+  if(excludedTrack(item.track))continue;
 
   batch.push(item);
  }
 
  for(const item of batch){
-  const t=item.track;
-
   const reason=item.source==='known'
    ?'Wykonawca z Twoich playlist'
-   :'Wykonawca powiązany z Twoim gustem';
+   :'Propozycja powiązana z Twoim gustem';
 
   $('results').append(
-   makeDiscoveryCard(t,reason)
+   makeDiscoveryCard(item.track,reason)
   );
  }
 
  updateResultsStatus();
 }
 
-// Aktualizuje licznik i widoczność przycisku.
 function updateResultsStatus(){
  const remaining=discoveryResults
   .slice(discoveryOffset)
   .some(item=>
    !rejected().has(item.track.id)&&
-   !profile.tracks.has(item.track.id)&&
+   !isAlreadySaved(item.track)&&
    !excludedTrack(item.track)
   );
 
@@ -813,23 +940,42 @@ function updateResultsStatus(){
  if(total===0){
   setStatus(
    'searchStatus',
-   'Nie znalazłem wystarczająco powiązanych utworów. Spróbuj innego opisu.'
+   searchErrors.length
+    ?'Nie udało się uzyskać wyników. '+searchErrors[0]
+    :'Nie znalazłem wystarczająco powiązanych utworów.',
+   !!searchErrors.length
   );
   return;
  }
 
  let message=
   `Wyświetlono ${visible} utworów. `+
-  `Łącznie znaleziono ${total} propozycji.`;
+  `Znaleziono ${total} propozycji.`;
 
  if(searchErrors.length){
-  message+=' Część zapytań nie powiodła się.';
+  message+=' Część zapytań nie powiodła się: '+
+   searchErrors[0];
  }
 
  setStatus('searchStatus',message);
 }
 
+// Spotify Search: małe strony i parametr offset.
+async function searchTracks(query,offset=0){
+ return api(
+  '/search?'+
+  new URLSearchParams({
+   q:query,
+   type:'track',
+   limit:'10',
+   offset:String(offset)
+  })
+ );
+}
+
 async function search(){
+ if(searching)return;
+
  const description=$('vibe').value.trim();
 
  if(!description){
@@ -869,7 +1015,6 @@ async function search(){
 
  const searches=[];
 
- // Utwory wykonawców z analizowanych playlist.
  for(const [id] of topArtists){
   const name=profile.artistNames.get(id);
 
@@ -881,7 +1026,6 @@ async function search(){
   }
  }
 
- // Zapytania związane z opisem klimatu.
  for(const term of terms.slice(0,4)){
   searches.push({
    q:term,
@@ -892,48 +1036,65 @@ async function search(){
  const found=new Map();
  const errors=[];
 
+ searching=true;
  $('search').disabled=true;
 
  setStatus(
   'searchStatus',
-  'Szukam i filtruję utwory...'
+  'Szukam utworów i analizuję propozycje...'
  );
 
  try{
-  for(const item of searches){
-   try{
-    const data=await api(
-     '/search?'+
-     new URLSearchParams({
-      q:item.q,
-      type:'track',
-      limit:'50'
-     })
-    );
+  for(let i=0;i<searches.length;i++){
+   const item=searches[i];
 
-    for(const t of data.tracks?.items||[]){
-     if(!t?.id)continue;
-     if(profile.tracks.has(t.id))continue;
-     if(excludedTrack(t))continue;
-     if(rejected().has(t.id))continue;
+   setStatus(
+    'searchStatus',
+    `Wyszukiwanie ${i+1}/${searches.length}...`
+   );
 
-     if(!found.has(t.id)){
-      found.set(t.id,{
-       track:t,
-       source:item.source
-      });
+   // Maksymalnie trzy strony po 10 wyników.
+   for(const offset of [0,10,20]){
+    try{
+     const data=await searchTracks(
+      item.q,
+      offset
+     );
+
+     const tracks=data.tracks?.items||[];
+
+     for(const t of tracks){
+      if(!t?.id)continue;
+      if(isAlreadySaved(t))continue;
+      if(excludedTrack(t))continue;
+      if(rejected().has(t.id))continue;
+
+      const key=trackKey(t);
+
+      if(
+       ![...found.values()].some(
+        x=>trackKey(x.track)===key
+       )
+      ){
+       found.set(t.id,{
+        track:t,
+        source:item.source
+       });
+      }
      }
-    }
-   }catch(e){
-    errors.push(e.message);
 
-    if(
-     /wygasła|403|429|Limit|odmówiło/.test(
-      e.message
-     )
-    ){
+     if(tracks.length<10)break;
+
+    }catch(e){
+     errors.push(e.message);
      break;
     }
+   }
+
+   if(errors.some(e=>
+    /401|403|429|wygasła|odmówiło|Limit/.test(e)
+   )){
+    break;
    }
   }
 
@@ -954,30 +1115,22 @@ async function search(){
     )
   );
 
-  // Zachowujemy restrykcyjny filtr wersji 0.4.
+  // Ograniczamy przypadkowe wyniki.
   const filtered=ranked.filter(item=>{
-   if(item.source==='known'){
-    return true;
-   }
+   if(item.source==='known')return true;
 
    const hasKnownArtist=(
     item.track.artists||[]
-   ).some(a=>
-    profile.artists.has(a.id)
-   );
+   ).some(a=>profile.artists.has(a.id));
 
    const hasPositiveArtist=(
     item.track.artists||[]
-   ).some(a=>
-    positiveArtists.has(a.id)
-   );
+   ).some(a=>positiveArtists.has(a.id));
 
    return hasKnownArtist||hasPositiveArtist;
   });
 
-  filtered.sort(
-   (a,b)=>b.score-a.score
-  );
+  filtered.sort((a,b)=>b.score-a.score);
 
   const final=[];
   const artistCounts=new Map();
@@ -987,8 +1140,6 @@ async function search(){
     item.track.artists?.[0]?.id||
     item.track.id;
 
-   // Maksymalnie dwa utwory jednego wykonawcy
-   // w ramach całego wyszukiwania.
    if(
     (artistCounts.get(artist)||0)>=2
    ){
@@ -1009,16 +1160,6 @@ async function search(){
 
   if(!final.length){
    updateResultsStatus();
-
-   if(errors.length){
-    setStatus(
-     'searchStatus',
-     'Nie udało się uzyskać propozycji. '+
-     errors[0],
-     true
-    );
-   }
-
    return;
   }
 
@@ -1031,6 +1172,7 @@ async function search(){
    true
   );
  }finally{
+  searching=false;
   $('search').disabled=false;
  }
 }
@@ -1070,10 +1212,7 @@ async function init(){
   location.search
  );
 
- if(
-  params.has('code')||
-  params.has('error')
- ){
+ if(params.has('code')||params.has('error')){
   history.replaceState(
    {},
    '',
@@ -1106,26 +1245,17 @@ async function init(){
   }
  }
 
- if(
-  sessionStorage.getItem('spotify_token')
- ){
+ if(sessionStorage.getItem('spotify_token')){
   try{
    const me=await api('/me');
 
    $('account').replaceChildren();
 
-   const name=document.createElement(
-    'strong'
-   );
-
+   const name=document.createElement('strong');
    name.textContent=
-    'Spotify: '+
-    (me.display_name||me.id);
+    'Spotify: '+(me.display_name||me.id);
 
-   const out=document.createElement(
-    'button'
-   );
-
+   const out=document.createElement('button');
    out.className='secondary tiny';
    out.textContent='Rozłącz';
 
@@ -1133,7 +1263,6 @@ async function init(){
     sessionStorage.removeItem(
      'spotify_token'
     );
-
     location.reload();
    };
 
@@ -1151,6 +1280,7 @@ async function init(){
    );
 
    await loadPlaylists();
+
   }catch(e){
    setStatus(
     'status',
