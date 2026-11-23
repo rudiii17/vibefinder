@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050505">
-<title>Taster 2.4</title>
+<title>Taster 2.5</title>
 <style>
 :root{
   color-scheme:dark;
@@ -280,9 +280,9 @@ summary{cursor:pointer;font-size:13px;font-weight:700}
   font-weight:750;
 }
 .ai-note{
-  margin-top:9px;
   font-size:12px;
   color:#bbb;
+  overflow-wrap:anywhere;
 }
 [hidden]{display:none!important}
 @media(max-width:430px){
@@ -302,72 +302,67 @@ summary{cursor:pointer;font-size:13px;font-weight:700}
 <main>
 
 <header>
-  <h1>Taste<span>r</span> <small>2.4</small></h1>
-  <p class="muted">
-    Odkrywaj muzykę, której jeszcze nie znasz.
-  </p>
+<h1>Taste<span>r</span> <small>2.5</small></h1>
+<p class="muted">Odkrywaj muzykę, której jeszcze nie znasz.</p>
 </header>
 
 <section class="panel">
-  <div id="account" class="row">
-    <button id="login">Połącz ze Spotify</button>
-  </div>
-  <p id="status" class="status">
-    Połącz Spotify, aby odkrywać utwory.
-  </p>
+<div id="account" class="row">
+<button id="login">Połącz ze Spotify</button>
+</div>
+<p id="status" class="status">
+Połącz Spotify, aby odkrywać utwory.
+</p>
+<p id="spotifyLimit" class="status" hidden></p>
 </section>
 
 <section id="personalization" hidden>
-  <h2>Twoje playlisty</h2>
-  <div class="panel">
-    <p class="muted">
-      Opcjonalnie wybierz playlisty.
-      Taster zapamięta znajdujące się na nich utwory
-      i wykonawców.
-    </p>
-    <div id="playlistList"></div>
-    <button id="analyze" class="full">
-      Analizuj playlisty
-    </button>
-    <button id="reload" class="secondary full">
-      Odśwież playlisty
-    </button>
-    <p id="analysisStatus" class="status"></p>
-    <div id="taste"></div>
-  </div>
+<h2>Twoje playlisty</h2>
+<div class="panel">
+<p class="muted">
+Playlisty pobierane są tylko na żądanie, żeby
+ograniczyć liczbę zapytań do Spotify.
+</p>
+<button id="reload" class="secondary full">
+Wczytaj 10 playlist
+</button>
+<div id="playlistList"></div>
+<button id="analyze" class="full" hidden>
+Analizuj wybrane playlisty
+</button>
+<p id="analysisStatus" class="status"></p>
+<div id="taste"></div>
+</div>
 
-  <h2>Wykluczeni wykonawcy</h2>
-  <div class="panel">
-    <label for="excluded">
-      Wpisz wykonawców oddzielonych przecinkami
-    </label>
-    <input id="excluded" type="text">
-    <button id="saveExcluded" class="secondary full">
-      Zapisz wykluczenia
-    </button>
-  </div>
+<h2>Wykluczeni wykonawcy</h2>
+<div class="panel">
+<label for="excluded">
+Wpisz wykonawców oddzielonych przecinkami
+</label>
+<input id="excluded" type="text">
+<button id="saveExcluded" class="secondary full">
+Zapisz wykluczenia
+</button>
+</div>
 </section>
 
 <h2>Co chcesz odkrywać?</h2>
 <section class="panel">
-  <div class="mode-grid">
-    <label class="mode">
-      <input type="radio" name="discoveryMode"
-             value="deep" checked>
-      <span class="mode-box">Ukryte perełki</span>
-    </label>
-    <label class="mode">
-      <input type="radio" name="discoveryMode"
-             value="underground">
-      <span class="mode-box">Underground</span>
-    </label>
-    <label class="mode">
-      <input type="radio" name="discoveryMode"
-             value="mixed">
-      <span class="mode-box">Wszystko</span>
-    </label>
-  </div>
-  <p id="modeDescription" class="mode-desc"></p>
+<div class="mode-grid">
+<label class="mode">
+<input type="radio" name="discoveryMode" value="deep" checked>
+<span class="mode-box">Ukryte perełki</span>
+</label>
+<label class="mode">
+<input type="radio" name="discoveryMode" value="underground">
+<span class="mode-box">Underground</span>
+</label>
+<label class="mode">
+<input type="radio" name="discoveryMode" value="mixed">
+<span class="mode-box">Wszystko</span>
+</label>
+</div>
+<p id="modeDescription" class="mode-desc"></p>
 </section>
 
 <h2>Opisz, czego szukasz</h2>
@@ -376,26 +371,25 @@ placeholder="Np. Drake - Sacrifices
 Late night vibe, wolny, melancholijny klimat, delikatny beat."></textarea>
 
 <details>
-  <summary>Jak napisać dobry opis? Przykłady</summary>
-  <div class="tip">
-    Podaj utwór w formacie
-    <strong>Wykonawca - Tytuł</strong>,
-    a w kolejnej linii opisz klimat.
-    Gemini może pomóc ocenić dopasowanie,
-    jeśli jest dostępne.
-  </div>
-  <button class="example"
-    data-example="Drake - Sacrifices&#10;Late night vibe, melodyjny rap, spokojny klimat">
-    Drake — Sacrifices
-  </button>
-  <button class="example"
-    data-example="Travis Scott - Drugs You Should Try It&#10;Wolny, psychodeliczny klimat, gitara w tle">
-    Travis Scott — Drugs You Should Try It
-  </button>
-  <button class="example"
-    data-example="PARTYNEXTDOOR - Bout It&#10;Nocny, spokojny R&amp;B">
-    PARTYNEXTDOOR — Bout It
-  </button>
+<summary>Jak napisać dobry opis? Przykłady</summary>
+<div class="tip">
+Podaj utwór w formacie
+<strong>Wykonawca - Tytuł</strong>,
+a w kolejnej linii opisz klimat.
+Gemini może ocenić dopasowanie, jeśli jest dostępne.
+</div>
+<button class="example"
+data-example="Drake - Sacrifices&#10;Late night vibe, melodyjny rap, spokojny klimat">
+Drake — Sacrifices
+</button>
+<button class="example"
+data-example="Travis Scott - Drugs You Should Try It&#10;Wolny, psychodeliczny klimat, gitara w tle">
+Travis Scott — Drugs You Should Try It
+</button>
+<button class="example"
+data-example="PARTYNEXTDOOR - Bout It&#10;Nocny, spokojny R&amp;B">
+PARTYNEXTDOOR — Bout It
+</button>
 </details>
 
 <button id="search" class="full">Odkryj utwory</button>
@@ -405,28 +399,27 @@ Late night vibe, wolny, melancholijny klimat, delikatny beat."></textarea>
 <div id="results"></div>
 <p id="pageInfo" class="page-info" hidden></p>
 <button id="loadMore" class="outline full" hidden>
-  Nowe 10 utworów
+Nowe utwory
 </button>
 
 <section id="albumSection" hidden>
-  <h2>Albumy dla Ciebie</h2>
-  <p class="muted">
-    Albumy zawierające utwory powiązane
-    z Twoim wyszukiwaniem.
-  </p>
-  <div id="albumResults" class="album-grid"></div>
-  <button id="moreAlbums" class="outline full" hidden>
-    Inne 3 albumy
-  </button>
-  <p id="albumStatus" class="status"></p>
+<h2>Albumy dla Ciebie</h2>
+<p class="muted">
+Albumy zawierające utwory powiązane
+z Twoim wyszukiwaniem.
+</p>
+<div id="albumResults" class="album-grid"></div>
+<button id="moreAlbums" class="outline full" hidden>
+Inne 3 albumy
+</button>
+<p id="albumStatus" class="status"></p>
 </section>
 
 <p class="info">
-  Taster 2.4 — Last.fm + opcjonalne dopasowanie opisu
-  przez Gemini, weryfikacja w Spotify.
-  AI nie odsłuchuje nagrań.
-  Tryb Underground nie gwarantuje konkretnej
-  liczby miesięcznych słuchaczy.
+Taster 2.5 — Last.fm + opcjonalne dopasowanie przez Gemini.
+Spotify służy do weryfikacji utworów i obsługi biblioteki.
+AI nie odsłuchuje nagrań. Tryb Underground nie
+weryfikuje liczby miesięcznych słuchaczy.
 </p>
 
 </main>
@@ -446,10 +439,12 @@ const SCOPES =
 
 const STORE = 'vf03_';
 const SPOTIFY_LIMIT = 10;
+const SEARCH_BUDGET = 12;
+const COOLDOWN_KEY = 'taster_spotify_cooldown_v25';
 
 const $ = id => document.getElementById(id);
 
-const norm = x => String(x || '')
+const norm = value => String(value || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
   .toLowerCase()
@@ -461,6 +456,8 @@ let user = null;
 let playlists = [];
 let busy = false;
 let analyzing = false;
+let loadingPlaylists = false;
+
 let session = null;
 let albumSession = null;
 
@@ -481,6 +478,8 @@ function emptyProfile() {
 }
 
 let profile = emptyProfile();
+
+// PAMIĘĆ UŻYTKOWNIKA
 
 function prefix() {
   return user?.id
@@ -522,9 +521,14 @@ function status(id, message, error = false) {
 function trackKey(track) {
   return norm(track.name) + '|' +
     (track.artists || [])
-      .map(a => norm(a.name))
+      .map(artist => norm(artist.name))
       .sort()
       .join('|');
+}
+
+function candidateKey(candidate) {
+  return norm(candidate.name || candidate.title) +
+    '|' + norm(candidate.artist);
 }
 
 function mode() {
@@ -554,22 +558,149 @@ function updateMode() {
   const descriptions = {
     deep:
       'Priorytet dla mniej oczywistych utworów. ' +
-      'Podobieństwo i opis klimatu są najważniejsze.',
+      'Podobieństwo i klimat są najważniejsze.',
     underground:
       'Większy nacisk na mniej oczywistych wykonawców. ' +
-      'Liczba miesięcznych słuchaczy nie jest weryfikowana.',
+      'Liczba słuchaczy nie jest weryfikowana.',
     mixed:
-      'Najszerszy wybór podobnych utworów ' +
-      'bez dodatkowego promowania undergroundu.'
+      'Najszerszy wybór bez dodatkowego ' +
+      'promowania undergroundu.'
   };
 
   $('modeDescription').textContent =
     descriptions[mode()];
 
   write('mode', mode());
+
   session = null;
   clearResults();
 }
+
+// BLOKADA SPOTIFY 429
+
+function cooldownUntil() {
+  try {
+    return Number(
+      localStorage.getItem(COOLDOWN_KEY)
+    ) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveCooldown(until) {
+  try {
+    localStorage.setItem(
+      COOLDOWN_KEY,
+      String(until)
+    );
+  } catch {}
+}
+
+function remainingCooldown() {
+  return Math.max(
+    0,
+    cooldownUntil() - Date.now()
+  );
+}
+
+function formatWait(milliseconds) {
+  const seconds = Math.ceil(milliseconds / 1000);
+
+  if (seconds < 60) {
+    return seconds + ' s';
+  }
+
+  const minutes = Math.ceil(seconds / 60);
+
+  if (minutes < 60) {
+    return minutes + ' min';
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+
+  return hours + ' godz.' +
+    (rest ? ' ' + rest + ' min' : '');
+}
+
+function cooldownMessage() {
+  const remaining = remainingCooldown();
+
+  if (!remaining) return '';
+
+  return 'Spotify ograniczyło zapytania (429). ' +
+    'Spróbuj ponownie za około ' +
+    formatWait(remaining) + '.';
+}
+
+function updateCooldownUI() {
+  const message = cooldownMessage();
+
+  $('spotifyLimit').hidden = !message;
+
+  if (message) {
+    status('spotifyLimit', message, true);
+  } else {
+    $('spotifyLimit').textContent = '';
+  }
+}
+
+function parseRetryAfter(header) {
+  if (!header) return null;
+
+  const seconds = Number(header);
+
+  if (
+    Number.isFinite(seconds) &&
+    seconds >= 0
+  ) {
+    return seconds * 1000;
+  }
+
+  const date = Date.parse(header);
+
+  if (Number.isFinite(date)) {
+    return Math.max(0, date - Date.now());
+  }
+
+  return null;
+}
+
+function spotifyCooldownError() {
+  const error = new Error(
+    cooldownMessage() ||
+    'Spotify chwilowo ogranicza zapytania.'
+  );
+
+  error.status = 429;
+  error.cooldown = true;
+
+  return error;
+}
+
+function applyRateLimit(response) {
+  const retryMilliseconds = parseRetryAfter(
+    response.headers.get('Retry-After')
+  );
+
+  // Jeśli Spotify nie poda czasu, stosujemy
+  // ostrożną lokalną przerwę 60 sekund.
+  const wait = retryMilliseconds === null
+    ? 60000
+    : Math.max(1000, retryMilliseconds);
+
+  saveCooldown(
+    Math.max(
+      cooldownUntil(),
+      Date.now() + wait
+    )
+  );
+
+  updateCooldownUI();
+}
+
+// LOGOWANIE SPOTIFY
 
 function randomString(length) {
   const bytes = crypto.getRandomValues(
@@ -578,7 +709,7 @@ function randomString(length) {
 
   return Array.from(
     bytes,
-    b => b.toString(16).padStart(2, '0')
+    byte => byte.toString(16).padStart(2, '0')
   ).join('').slice(0, length);
 }
 
@@ -591,8 +722,6 @@ function base64url(buffer) {
     .replace(/=+$/, '');
 }
 
-// LOGOWANIE SPOTIFY
-
 async function login() {
   const verifier = randomString(64);
   const state = randomString(32);
@@ -603,10 +732,13 @@ async function login() {
   );
 
   sessionStorage.setItem(
-    'pkce_verifier', verifier
+    'pkce_verifier',
+    verifier
   );
+
   sessionStorage.setItem(
-    'oauth_state', state
+    'oauth_state',
+    state
   );
 
   location.href =
@@ -655,7 +787,7 @@ async function exchange(code) {
     throw Error(
       data.error_description ||
       data.error ||
-      'Błąd Spotify'
+      'Błąd logowania Spotify.'
     );
   }
 
@@ -676,6 +808,11 @@ async function exchange(code) {
 // SPOTIFY API
 
 async function spotifyRequest(path, options = {}) {
+  if (remainingCooldown() > 0) {
+    updateCooldownUI();
+    throw spotifyCooldownError();
+  }
+
   const token =
     sessionStorage.getItem('spotify_token');
 
@@ -694,11 +831,17 @@ async function spotifyRequest(path, options = {}) {
     }
   );
 
+  if (response.status === 429) {
+    applyRateLimit(response);
+    throw spotifyCooldownError();
+  }
+
   if (!response.ok) {
     let detail = '';
 
     try {
       const data = await response.json();
+
       detail =
         data.error?.message ||
         data.message ||
@@ -713,104 +856,56 @@ async function spotifyRequest(path, options = {}) {
     error.status = response.status;
     error.path = path.split('?')[0];
 
-    if (response.status === 429) {
-      const retryAfter =
-        response.headers.get('Retry-After');
-
-      error.retryAfter = retryAfter
-        ? Number(retryAfter)
-        : null;
-
-      error.message =
-        'Spotify ograniczyło liczbę zapytań (429). ' +
-        (
-          Number.isFinite(error.retryAfter) &&
-          error.retryAfter > 0
-            ? 'Spróbuj za około ' +
-              Math.ceil(error.retryAfter / 60) +
-              ' min.'
-            : 'Odczekaj chwilę i spróbuj ponownie.'
-        );
-    }
-
     if (response.status === 401) {
       error.message =
-        'Sesja Spotify wygasła. Rozłącz konto ' +
-        'i połącz je ponownie.';
+        'Sesja Spotify wygasła. ' +
+        'Rozłącz konto i połącz je ponownie.';
     }
 
     throw error;
   }
 
-  if (response.status === 204) return null;
+  if (response.status === 204) {
+    return null;
+  }
 
-  const contentType =
+  const type =
     response.headers.get('content-type') || '';
 
-  return contentType.includes('json')
+  return type.includes('json')
     ? response.json()
     : null;
 }
 
 const api = path => spotifyRequest(path);
 
-async function spotifySearch(
-  query,
-  type = 'track',
-  offset = 0,
-  limit = SPOTIFY_LIMIT
-) {
-  const cacheKey =
-    type + '|' + offset + '|' + query;
+async function spotifySearch(query) {
+  const key = norm(query);
 
-  if (searchCache.has(cacheKey)) {
-    return searchCache.get(cacheKey);
+  if (searchCache.has(key)) {
+    return searchCache.get(key);
   }
 
   const data = await api(
     '/search?' + new URLSearchParams({
       q: query,
-      type,
-      offset: String(offset),
-      limit: String(
-        Math.min(
-          Math.max(1, limit),
-          SPOTIFY_LIMIT
-        )
-      ),
+      type: 'track',
+      limit: String(SPOTIFY_LIMIT),
       market: 'PL'
     })
   );
 
-  // Ograniczamy liczbę identycznych zapytań.
   if (searchCache.size >= 150) {
-    searchCache.clear();
+    const first = searchCache.keys().next().value;
+    searchCache.delete(first);
   }
 
-  searchCache.set(cacheKey, data);
+  searchCache.set(key, data);
+
   return data;
 }
 
-async function fetchPages(path, max = 30) {
-  const items = [];
-  let next = path;
-
-  for (let i = 0; next && i < max; i++) {
-    const data = await api(
-      next.replace(
-        /^https:\/\/api\.spotify\.com\/v1/,
-        ''
-      )
-    );
-
-    items.push(...(data.items || []));
-    next = data.next;
-  }
-
-  return items;
-}
-
-// POLUBIONE UTWORY
+// SERDUSZKA — ZACHOWANE NOWE API
 
 function favoriteScopes() {
   const scopes = (
@@ -824,11 +919,12 @@ function favoriteScopes() {
 }
 
 function libraryPath(ids) {
-  return '/me/library?' + new URLSearchParams({
-    uris: ids.map(
-      id => 'spotify:track:' + id
-    ).join(',')
-  });
+  return '/me/library?' +
+    new URLSearchParams({
+      uris: ids.map(
+        id => 'spotify:track:' + id
+      ).join(',')
+    });
 }
 
 function containsPath(ids) {
@@ -851,8 +947,7 @@ function disableLibrary(error) {
     status(
       'status',
       'Spotify zablokowało dostęp do biblioteki. ' +
-      'Wyszukiwanie nadal działa, ' +
-      'ale serduszka są niedostępne.',
+      'Serduszka są niedostępne.',
       true
     );
   }
@@ -873,16 +968,9 @@ async function checkFavorites(ids) {
 
   const unique = [...new Set(ids)];
 
-  for (
-    let i = 0;
-    i < unique.length;
-    i += 10
-  ) {
+  for (let i = 0; i < unique.length; i += 10) {
     const chunk = unique.slice(i, i + 10);
-
-    const result = await api(
-      containsPath(chunk)
-    );
+    const result = await api(containsPath(chunk));
 
     if (!Array.isArray(result)) {
       throw Error(
@@ -891,10 +979,7 @@ async function checkFavorites(ids) {
     }
 
     chunk.forEach((id, index) => {
-      spotifyFavorites.set(
-        id,
-        !!result[index]
-      );
+      spotifyFavorites.set(id, !!result[index]);
     });
   }
 
@@ -909,6 +994,7 @@ function updateHeart(button) {
     spotifyFavorites.get(id) === true;
 
   button.classList.toggle('saved', saved);
+
   button.setAttribute(
     'aria-pressed',
     String(saved)
@@ -944,6 +1030,7 @@ function heartButton(track, message) {
     if (!libraryAvailable) return;
 
     button.disabled = true;
+
     message.classList.remove('error');
     message.textContent =
       'Aktualizuję bibliotekę Spotify...';
@@ -963,10 +1050,7 @@ function heartButton(track, message) {
         }
       );
 
-      spotifyFavorites.set(
-        track.id,
-        !saved
-      );
+      spotifyFavorites.set(track.id, !saved);
 
       message.textContent = saved
         ? 'Usunięto z Polubionych Spotify.'
@@ -987,29 +1071,25 @@ function heartButton(track, message) {
 async function refreshHearts(items) {
   if (
     !libraryAvailable ||
-    !favoriteScopes()
+    !favoriteScopes() ||
+    remainingCooldown() > 0
   ) return;
 
-  try {
-    // Sprawdzamy tylko utwory bez zapamiętanego stanu.
-    const ids = items
-      .map(item => item.track.id)
-      .filter(id => !spotifyFavorites.has(id));
+  const ids = items
+    .map(item => item.track.id)
+    .filter(id => !spotifyFavorites.has(id));
 
+  if (!ids.length) return;
+
+  try {
     await checkFavorites(ids);
   } catch (error) {
     disableLibrary(error);
-
-    if (error.status !== 403) {
-      console.warn(
-        'Biblioteka Spotify:',
-        error
-      );
-    }
+    console.warn('Biblioteka Spotify:', error);
   }
 }
 
-// PROFIL I PLAYLISTY
+// ZAPISANA ANALIZA PLAYLIST
 
 function saveProfile() {
   write('profile', {
@@ -1060,60 +1140,83 @@ function renderTaste() {
 
   for (const [id] of top) {
     const name = profile.names.get(id);
+
     if (!name) continue;
 
     const tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = name;
+
     tags.append(tag);
   }
 
   box.append(p, tags);
 }
 
+// PLAYLISTY — TYLKO NA ŻĄDANIE
+
 async function loadPlaylists() {
+  if (loadingPlaylists) return;
+
+  loadingPlaylists = true;
+  $('reload').disabled = true;
+
   status(
     'analysisStatus',
-    'Wczytuję playlisty...'
+    'Pobieram maksymalnie 10 playlist...'
   );
 
-  playlists = (
-    await fetchPages(
-      '/me/playlists?limit=10',
-      30
-    )
-  ).filter(p => p?.id);
+  try {
+    const data = await api(
+      '/me/playlists?limit=10'
+    );
 
-  const selected = new Set(
-    read('selected', [])
-  );
+    playlists = (data.items || [])
+      .filter(playlist => playlist?.id);
 
-  const box = $('playlistList');
-  box.replaceChildren();
+    const selected = new Set(
+      read('selected', [])
+    );
 
-  for (const playlist of playlists) {
-    const label = document.createElement('label');
-    label.className = 'playlist';
+    const box = $('playlistList');
+    box.replaceChildren();
 
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.value = playlist.id;
-    checkbox.checked =
-      selected.has(playlist.id);
+    for (const playlist of playlists) {
+      const label = document.createElement('label');
+      label.className = 'playlist';
 
-    const name = document.createElement('span');
-    name.textContent = playlist.name;
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = playlist.id;
+      checkbox.checked =
+        selected.has(playlist.id);
 
-    label.append(checkbox, name);
-    box.append(label);
+      const name = document.createElement('span');
+      name.textContent = playlist.name;
+
+      label.append(checkbox, name);
+      box.append(label);
+    }
+
+    $('analyze').hidden = !playlists.length;
+
+    status(
+      'analysisStatus',
+      playlists.length
+        ? 'Wczytano ' + playlists.length +
+          ' playlist. Wybierz te do analizy.'
+        : 'Nie znaleziono playlist.'
+    );
+  } catch (error) {
+    status(
+      'analysisStatus',
+      error.message,
+      true
+    );
+  } finally {
+    loadingPlaylists = false;
+    $('reload').disabled = false;
   }
-
-  status(
-    'analysisStatus',
-    playlists.length
-      ? 'Wybierz playlisty do analizy.'
-      : 'Nie znaleziono playlist.'
-  );
 }
 
 async function analyze() {
@@ -1146,47 +1249,62 @@ async function analyze() {
     for (let i = 0; i < ids.length; i++) {
       status(
         'analysisStatus',
-        `Analizuję ${i + 1}/${ids.length}...`
+        `Analizuję playlistę ${i + 1}/${ids.length}...`
       );
 
       try {
-        const entries = await fetchPages(
+        let path =
           '/playlists/' +
           encodeURIComponent(ids[i]) +
-          '/items?limit=10',
-          100
-        );
+          '/items?limit=50';
 
-        for (const entry of entries) {
-          const track =
-            entry.item || entry.track;
+        // Maksymalnie 2 strony na playlistę.
+        // Zapobiega setkom zapytań.
+        for (let page = 0; path && page < 2; page++) {
+          const data = await api(path);
 
-          if (
-            !track?.id ||
-            !track.artists?.length
-          ) continue;
+          for (const entry of data.items || []) {
+            const track =
+              entry.item || entry.track;
 
-          next.ids.add(track.id);
-          next.keys.add(trackKey(track));
+            if (
+              !track?.id ||
+              !track.artists?.length
+            ) continue;
 
-          for (const artist of track.artists) {
-            if (!artist.id) continue;
+            next.ids.add(track.id);
+            next.keys.add(trackKey(track));
 
-            next.artists.set(
-              artist.id,
-              (next.artists.get(artist.id) || 0) + 1
-            );
+            for (const artist of track.artists) {
+              if (!artist.id) continue;
 
-            next.names.set(
-              artist.id,
-              artist.name
-            );
+              next.artists.set(
+                artist.id,
+                (next.artists.get(artist.id) || 0) + 1
+              );
+
+              next.names.set(
+                artist.id,
+                artist.name
+              );
+            }
           }
+
+          path = data.next
+            ? data.next.replace(
+                /^https:\/\/api\.spotify\.com\/v1/,
+                ''
+              )
+            : null;
         }
 
         next.analyzed++;
       } catch (error) {
         errors.push(error.message);
+
+        if (error.status === 429) {
+          break;
+        }
       }
     }
 
@@ -1198,13 +1316,14 @@ async function analyze() {
       status(
         'analysisStatus',
         errors.length
-          ? 'Analiza częściowa: ' + errors[0]
+          ? 'Analiza częściowa. ' + errors[0]
           : 'Analiza zakończona.',
         !!errors.length
       );
     } else {
       status(
         'analysisStatus',
+        errors[0] ||
         'Nie udało się przeanalizować playlist.',
         true
       );
@@ -1215,7 +1334,7 @@ async function analyze() {
   }
 }
 
-// ROZPOZNAWANIE UTWORU
+// BACKEND GEMINI + LAST.FM
 
 function parseReference(text) {
   for (let line of String(text).split('\n')) {
@@ -1238,28 +1357,6 @@ function parseReference(text) {
 
   return null;
 }
-
-async function identifyTrack(reference) {
-  const query =
-    'track:"' +
-    reference.title.replace(/"/g, '') +
-    '" artist:"' +
-    reference.artist.replace(/"/g, '') +
-    '"';
-
-  const data = await spotifySearch(query);
-
-  return (
-    data.tracks?.items || []
-  ).find(track =>
-    norm(track.name) === norm(reference.title) &&
-    track.artists.some(
-      a => norm(a.name) === norm(reference.artist)
-    )
-  ) || null;
-}
-
-// BACKEND TASTERA
 
 async function discover(description, selectedMode) {
   const controller = new AbortController();
@@ -1303,12 +1400,10 @@ async function discover(description, selectedMode) {
   }
 }
 
-// OCENY I WYKLUCZENIA
+// FILTROWANIE UTWORÓW
 
 function excluded() {
-  return String(
-    read('excluded', '')
-  )
+  return String(read('excluded', ''))
     .split(',')
     .map(norm)
     .filter(Boolean);
@@ -1339,22 +1434,19 @@ function eligible(track, s) {
     profile.keys.has(key) ||
     rejected().has(track.id) ||
     track.artists.some(
-      a => excluded().includes(
-        norm(a.name)
+      artist => excluded().includes(
+        norm(artist.name)
       )
     )
   ) return false;
 
   if (
-    s.referenceTrack &&
-    key === trackKey(s.referenceTrack)
+    key === s.referenceKey
   ) return false;
 
   return !/\b(skit|interlude|karaoke|tribute|podcast|commentary|interview)\b/i
     .test(track.name);
 }
-
-// WERYFIKACJA W SPOTIFY
 
 function matchingTrack(track, candidate) {
   if (!track?.artists?.length) return false;
@@ -1395,7 +1487,6 @@ async function resolveCandidate(candidate) {
     artist.replace(/"/g, '') +
     '"';
 
-  // Najpierw jedno dokładne wyszukiwanie.
   const data = await spotifySearch(exact);
 
   return (
@@ -1415,9 +1506,7 @@ function buildCandidates(backend) {
         !(item.name || item.title)
       ) return false;
 
-      const key =
-        norm(item.artist) + '|' +
-        norm(item.name || item.title);
+      const key = candidateKey(item);
 
       if (seen.has(key)) return false;
 
@@ -1443,18 +1532,19 @@ function buildCandidates(backend) {
 function makeSession(
   backend,
   selectedMode,
-  referenceTrack
+  reference
 ) {
   return {
     mode: selectedMode,
-    referenceTrack,
+    referenceKey:
+      norm(reference.title) + '|' +
+      norm(reference.artist),
     candidates: buildCandidates(backend),
     cursor: 0,
     seenIds: new Set(),
     seenKeys: new Set(),
     batchNumber: 0,
     warnings: backend.warnings || [],
-    spotifyErrors: 0,
     aiUsed: !!backend.aiUsed,
     backendVersion: backend.version || ''
   };
@@ -1540,6 +1630,7 @@ function makeAlbumCard(entry) {
 
   const artist = document.createElement('div');
   artist.className = 'album-artist';
+
   artist.textContent = (
     album.artists || []
   ).map(a => a.name).join(', ');
@@ -1590,6 +1681,7 @@ function renderAlbums() {
 
   for (const entry of chosen) {
     albumSession.seen.add(entry.album.id);
+
     $('albumResults').append(
       makeAlbumCard(entry)
     );
@@ -1675,22 +1767,33 @@ function appendAlbumCandidates(items) {
     );
 }
 
-// POBIERANIE WYNIKÓW
+// WYSZUKIWANIE Z OGRANICZONYM BUDŻETEM
 
 async function fetchBatch(s, count = 10) {
   const result = [];
+  let checked = 0;
+  let interrupted = null;
 
   while (
     result.length < count &&
+    checked < SEARCH_BUDGET &&
     s.cursor < s.candidates.length
   ) {
-    const candidate =
-      s.candidates[s.cursor++];
+    if (remainingCooldown() > 0) {
+      interrupted = spotifyCooldownError();
+      break;
+    }
+
+    const candidate = s.candidates[s.cursor];
+    checked++;
 
     try {
       const track = await resolveCandidate(
         candidate
       );
+
+      // Kandydat został sprawdzony.
+      s.cursor++;
 
       if (
         !track ||
@@ -1698,9 +1801,7 @@ async function fetchBatch(s, count = 10) {
       ) continue;
 
       s.seenIds.add(track.id);
-      s.seenKeys.add(
-        trackKey(track)
-      );
+      s.seenKeys.add(trackKey(track));
 
       result.push({
         track,
@@ -1711,24 +1812,33 @@ async function fetchBatch(s, count = 10) {
         aiFit: candidate.aiFit
       });
     } catch (error) {
-      s.spotifyErrors++;
-      s.warnings.push(error.message);
-
+      // Przy 429 nie przesuwamy kursora.
+      // Ten utwór będzie można sprawdzić później.
       if (
         [401, 403, 429].includes(
           error.status
         )
       ) {
-        throw error;
+        interrupted = error;
+        break;
       }
 
-      if (s.spotifyErrors >= 5) {
-        throw error;
-      }
+      // Inny błąd: pomijamy problematyczny utwór.
+      s.cursor++;
+      console.warn(
+        'Spotify candidate:',
+        error
+      );
     }
   }
 
-  return result;
+  return {
+    items: result,
+    checked,
+    interrupted,
+    hasMore:
+      s.cursor < s.candidates.length
+  };
 }
 
 // KARTY UTWORÓW
@@ -1895,7 +2005,7 @@ function makeCard(item) {
   return article;
 }
 
-function renderBatch(items) {
+function renderBatch(items, info) {
   $('results').replaceChildren();
 
   for (const item of items) {
@@ -1910,81 +2020,98 @@ function renderBatch(items) {
 
   $('pageInfo').textContent =
     `Zestaw ${session.batchNumber} · ` +
-    `${items.length} nowych utworów`;
+    `${items.length} nowych utworów · ` +
+    `${info.checked} sprawdzonych kandydatów`;
 
-  $('loadMore').hidden =
-    session.cursor >=
-    session.candidates.length;
-
-  status(
-    'searchStatus',
-    items.length
-      ? `Znaleziono ${items.length} propozycji.`
-      : 'Nie znaleziono kolejnych utworów.',
-    !items.length
-  );
+  $('loadMore').hidden = !info.hasMore;
 
   $('aiStatus').hidden = false;
 
   if (session.aiUsed) {
     $('aiStatus').textContent =
-      'Gemini aktywne — opis klimatu został ' +
+      'Gemini aktywne — opis klimatu ' +
       'uwzględniony w rankingu.';
   } else {
-    const geminiWarning =
-      session.warnings.find(
-        warning => warning.startsWith('Gemini:')
-      );
+    const warning = session.warnings.find(
+      value => String(value).startsWith('Gemini:')
+    );
 
-    $('aiStatus').textContent =
-      geminiWarning
-        ? 'Gemini niedostępne: ' +
-          geminiWarning.replace(/^Gemini:\s*/, '') +
-          ' Wyniki pochodzą z Last.fm.'
-        : 'Ranking Last.fm. ' +
-          'Gemini nie oceniało tego wyszukiwania.';
+    $('aiStatus').textContent = warning
+      ? 'Gemini niedostępne: ' +
+        warning.replace(/^Gemini:\s*/, '') +
+        ' Wyniki pochodzą z Last.fm.'
+      : 'Ranking Last.fm — Gemini nie oceniało ' +
+        'tego wyszukiwania.';
+  }
+
+  if (info.interrupted) {
+    status(
+      'searchStatus',
+      `Znaleziono ${items.length} utworów. ` +
+      info.interrupted.message,
+      true
+    );
+  } else if (items.length) {
+    status(
+      'searchStatus',
+      `Znaleziono ${items.length} propozycji. ` +
+      'Taster ogranicza zapytania, ' +
+      'żeby nie przeciążać Spotify.'
+    );
+  } else {
+    status(
+      'searchStatus',
+      info.hasMore
+        ? 'W tej partii nie znaleziono pasujących ' +
+          'utworów. Możesz sprawdzić kolejne.'
+        : 'Nie znaleziono kolejnych utworów.',
+      !info.hasMore
+    );
   }
 
   refreshHearts(items);
 }
 
-// KOLEJNE UTWORY
+// KOLEJNE WYNIKI
 
 async function nextBatch() {
   if (busy || !session) return;
 
-  busy = true;
+  if (remainingCooldown() > 0) {
+    status(
+      'searchStatus',
+      cooldownMessage(),
+      true
+    );
+    return;
+  }
 
+  busy = true;
   $('search').disabled = true;
   $('loadMore').disabled = true;
 
   status(
     'searchStatus',
-    'Szukam kolejnych utworów...'
+    'Sprawdzam kolejne utwory...'
   );
 
   try {
-    const batch = await fetchBatch(
+    const info = await fetchBatch(
       session,
       10
     );
 
-    if (batch.length) {
+    if (info.items.length) {
       session.batchNumber++;
-      renderBatch(batch);
+    }
 
+    renderBatch(info.items, info);
+
+    if (info.items.length) {
       $('results').scrollIntoView({
         behavior: 'smooth',
         block: 'start'
       });
-    } else {
-      $('loadMore').hidden = true;
-
-      status(
-        'searchStatus',
-        'Nie znaleziono więcej propozycji.',
-        true
-      );
     }
   } catch (error) {
     status(
@@ -1994,13 +2121,13 @@ async function nextBatch() {
     );
   } finally {
     busy = false;
-
     $('search').disabled = false;
     $('loadMore').disabled = false;
+    updateCooldownUI();
   }
 }
 
-// WYSZUKIWANIE
+// NOWE WYSZUKIWANIE
 
 async function search() {
   if (busy) return;
@@ -2038,6 +2165,15 @@ async function search() {
     return;
   }
 
+  if (remainingCooldown() > 0) {
+    status(
+      'searchStatus',
+      cooldownMessage(),
+      true
+    );
+    return;
+  }
+
   busy = true;
   $('search').disabled = true;
 
@@ -2065,21 +2201,13 @@ async function search() {
       );
     }
 
-    let referenceTrack = null;
-
-    try {
-      referenceTrack =
-        await identifyTrack(reference);
-    } catch (error) {
-      // Brak identyfikacji utworu referencyjnego
-      // nie zatrzymuje wyszukiwania.
-      console.warn(error);
-    }
-
+    // Nie wyszukujemy już osobno utworu
+    // referencyjnego w Spotify.
+    // Porównujemy jego nazwę i wykonawcę.
     session = makeSession(
       backend,
       selectedMode,
-      referenceTrack
+      reference
     );
 
     status(
@@ -2087,20 +2215,16 @@ async function search() {
       'Sprawdzam utwory w Spotify...'
     );
 
-    const batch = await fetchBatch(
+    const info = await fetchBatch(
       session,
       10
     );
 
-    if (!batch.length) {
-      throw Error(
-        'Nie udało się potwierdzić ' +
-        'propozycji w Spotify.'
-      );
+    if (info.items.length) {
+      session.batchNumber = 1;
     }
 
-    session.batchNumber = 1;
-    renderBatch(batch);
+    renderBatch(info.items, info);
 
   } catch (error) {
     status(
@@ -2114,6 +2238,7 @@ async function search() {
   } finally {
     busy = false;
     $('search').disabled = false;
+    updateCooldownUI();
   }
 }
 
@@ -2125,18 +2250,7 @@ async function init() {
   $('search').onclick = search;
   $('loadMore').onclick = nextBatch;
   $('moreAlbums').onclick = renderAlbums;
-
-  $('reload').onclick = async () => {
-    try {
-      await loadPlaylists();
-    } catch (error) {
-      status(
-        'analysisStatus',
-        error.message,
-        true
-      );
-    }
-  };
+  $('reload').onclick = loadPlaylists;
 
   $('saveExcluded').onclick = () => {
     write(
@@ -2173,21 +2287,7 @@ async function init() {
     };
   });
 
-  const savedMode = read(
-    'mode',
-    'deep'
-  );
-
-  const modeInput = document.querySelector(
-    'input[name=discoveryMode][value="' +
-    savedMode + '"]'
-  );
-
-  if (modeInput) {
-    modeInput.checked = true;
-  }
-
-  updateMode();
+  updateCooldownUI();
 
   const params =
     new URLSearchParams(location.search);
@@ -2234,11 +2334,11 @@ async function init() {
   }
 
   if (
-    sessionStorage.getItem(
-      'spotify_token'
-    )
+    sessionStorage.getItem('spotify_token')
   ) {
     try {
+      // Tylko jedno zapytanie po wejściu na stronę.
+      // Nie pobieramy automatycznie playlist.
       user = await api('/me');
 
       const box = $('account');
@@ -2284,13 +2384,31 @@ async function init() {
         ''
       );
 
+      // Przywracamy wcześniej zapisany profil.
+      // Bez kontaktowania się ze Spotify.
       restoreProfile();
+
+      const savedMode = read(
+        'mode',
+        'deep'
+      );
+
+      const modeInput = document.querySelector(
+        'input[name=discoveryMode][value="' +
+        savedMode + '"]'
+      );
+
+      if (modeInput) {
+        modeInput.checked = true;
+      }
+
+      updateMode();
 
       if (favoriteScopes()) {
         status(
           'status',
           'Połączono ze Spotify. ' +
-          'Możesz odkrywać i zapisywać utwory.'
+          'Playlisty możesz wczytać ręcznie.'
         );
       } else {
         status(
@@ -2321,15 +2439,15 @@ async function init() {
         box.append(reconnect);
       }
 
-      try {
-        await loadPlaylists();
-      } catch (error) {
-        status(
-          'analysisStatus',
-          error.message,
-          true
-        );
-      }
+      status(
+        'analysisStatus',
+        profile.analyzed
+          ? 'Przywrócono zapisaną analizę. ' +
+            'Playlisty możesz odświeżyć ręcznie.'
+          : 'Kliknij „Wczytaj 10 playlist”, ' +
+            'jeśli chcesz je przeanalizować.'
+      );
+
     } catch (error) {
       status(
         'status',
