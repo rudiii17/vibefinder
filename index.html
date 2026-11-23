@@ -5,14 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050505">
-<title>Taster 2.7</title>
+<title>Taster 2.8</title>
 <style>
 :root{
   color-scheme:dark;
   --bg:#050505;
   --panel:#111;
   --border:#292929;
-  --muted:#a3a3a3;
+  --muted:#aaa;
   --red:#ff0000;
 }
 *{box-sizing:border-box}
@@ -23,29 +23,14 @@ body{
   color:#fff;
   font-family:system-ui,-apple-system,sans-serif;
 }
-main{
-  max-width:800px;
-  margin:auto;
-  padding:28px 17px 90px;
-}
-h1{
-  margin:0;
-  font-size:42px;
-  letter-spacing:-1.5px;
-}
+main{max-width:800px;margin:auto;padding:28px 17px 90px}
+h1{margin:0;font-size:40px;letter-spacing:-1.5px}
 h1 span{color:var(--red)}
-h1 small{
-  font-size:12px;
-  color:var(--muted);
-  letter-spacing:0;
-}
+h1 small{font-size:12px;color:#999;letter-spacing:0}
 h2{font-size:21px;margin:32px 0 14px}
 p{line-height:1.5}
-.muted,.status{color:var(--muted)}
-.status{
-  font-size:13px;
-  overflow-wrap:anywhere;
-}
+.muted,.status,.info{color:var(--muted)}
+.status{font-size:13px;overflow-wrap:anywhere}
 .error{color:#ff8585!important}
 .success{color:#91d9a6!important}
 .panel,.track{
@@ -66,31 +51,12 @@ button{
   font-weight:750;
   cursor:pointer;
 }
-button:disabled{
-  opacity:.5;
-  cursor:not-allowed;
-}
-.secondary{
-  background:#1b1b1b;
-  border-color:#333;
-}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#1b1b1b;border-color:#383838}
 .outline{background:transparent}
-.small{
-  padding:10px 12px;
-  font-size:12px;
-  border-radius:10px;
-}
-.full{
-  display:block;
-  width:100%;
-  margin-top:13px;
-}
-.row{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:10px;
-}
+.small{padding:10px 12px;font-size:12px;border-radius:10px}
+.full{display:block;width:100%;margin-top:13px}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 input[type=text],textarea{
   display:block;
   width:100%;
@@ -101,13 +67,8 @@ input[type=text],textarea{
   padding:14px;
   outline:none;
 }
-input:focus,textarea:focus{
-  border-color:var(--red);
-}
-textarea{
-  min-height:155px;
-  resize:vertical;
-}
+input:focus,textarea:focus{border-color:var(--red)}
+textarea{min-height:155px;resize:vertical}
 label{font-size:14px}
 .mode-grid{
   display:grid;
@@ -136,42 +97,37 @@ label{font-size:14px}
   background:#370808;
   border-color:var(--red);
 }
-.mode input:focus-visible+.mode-box{
-  outline:2px solid #fff;
-}
-.mode-desc,.info{
-  color:var(--muted);
-  font-size:12px;
-}
+.mode input:focus-visible+.mode-box{outline:2px solid #fff}
+.mode-desc,.info{color:var(--muted);font-size:12px}
 .track{
   display:flex;
   gap:13px;
   align-items:flex-start;
 }
-.track-cover{
-  width:88px;
-  height:88px;
-  flex:0 0 88px;
-  object-fit:cover;
-  border-radius:12px;
+.cover{
+  flex:0 0 100px;
+  width:100px;
+  height:100px;
+  border-radius:13px;
   background:#202020;
-}
-.cover-placeholder{
+  overflow:hidden;
   display:flex;
   align-items:center;
   justify-content:center;
-  color:#666;
-  font-size:25px;
-  font-weight:800;
-  background:#202020;
-}
-.track-body{
-  flex:1;
-  min-width:0;
-}
-.track-number{
-  font-size:11px;
   color:#777;
+  font-size:28px;
+}
+.cover img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.track-body{flex:1;min-width:0}
+.track-number{
+  color:#777;
+  font-size:11px;
+  font-weight:750;
   margin-bottom:5px;
 }
 .track-title{
@@ -198,21 +154,18 @@ label{font-size:14px}
 }
 .spotify-link{
   background:#1b1b1b;
-  border:1px solid #555;
   color:#fff;
-  padding:10px 12px;
+  border:1px solid #555;
   border-radius:10px;
+  padding:10px 12px;
   font-size:12px;
-  font-weight:750;
+  font-weight:700;
 }
 .heart-button{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
   background:#1b1b1b;
   border:1px solid #484848;
   color:#ddd;
-  padding:9px 12px;
+  padding:10px 12px;
   border-radius:10px;
   font-size:12px;
   font-weight:750;
@@ -220,20 +173,13 @@ label{font-size:14px}
 .heart-button.saved{
   background:#330909;
   border-color:#b90000;
-  color:#ff3333;
+  color:#ff4444;
 }
 .save-message{
   margin-top:9px;
   font-size:12px;
   color:var(--muted);
   overflow-wrap:anywhere;
-}
-.fallback-link{
-  display:inline-block;
-  margin-top:7px;
-  color:#fff;
-  text-decoration:underline;
-  font-size:12px;
 }
 .page-info{
   color:var(--muted);
@@ -246,11 +192,7 @@ details{
   border-radius:12px;
   padding:13px;
 }
-summary{
-  cursor:pointer;
-  font-size:13px;
-  font-weight:700;
-}
+summary{cursor:pointer;font-size:13px;font-weight:700}
 .tip{
   background:#090909;
   border:1px solid #292929;
@@ -286,17 +228,26 @@ summary{
   background:#111;
   border:1px solid #292929;
   border-radius:15px;
-  padding:11px;
+  padding:10px;
   min-width:0;
 }
 .album-cover{
-  display:block;
-  width:100%;
   aspect-ratio:1;
-  object-fit:cover;
-  border-radius:10px;
+  width:100%;
   background:#202020;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:30px;
+  color:#777;
+  overflow:hidden;
   margin-bottom:10px;
+}
+.album-cover img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
 }
 .album-title{
   font-size:13px;
@@ -324,15 +275,9 @@ summary{
 [hidden]{display:none!important}
 @media(max-width:430px){
   .mode-box{font-size:11px}
-  .track{padding:12px;gap:10px}
-  .track-cover{
-    width:72px;
-    height:72px;
-    flex-basis:72px;
-  }
-  .small,.spotify-link,.heart-button{
-    font-size:11px;
-  }
+  .track{padding:13px;gap:10px}
+  .cover{flex-basis:78px;width:78px;height:78px}
+  .small,.spotify-link,.heart-button{font-size:11px}
   .album-grid{gap:8px}
   .album-card{padding:8px}
 }
@@ -342,7 +287,7 @@ summary{
 <main>
 
 <header>
-<h1>Taste<span>r</span> <small>2.7</small></h1>
+<h1>Taste<span>r</span> <small>2.8</small></h1>
 <p class="muted">
 Odkrywaj muzykę, której jeszcze nie znasz.
 </p>
@@ -353,9 +298,9 @@ Odkrywaj muzykę, której jeszcze nie znasz.
 <button id="login">Połącz ze Spotify</button>
 </div>
 <p id="status" class="status">
-Spotify jest opcjonalne. Odkrywanie muzyki działa bez logowania.
+Odkrywanie działa bez konta Spotify.
 </p>
-<p id="spotifyLimit" class="status" hidden></p>
+<p id="spotifyLimit" class="status error" hidden></p>
 </section>
 
 <h2>Wykluczeni wykonawcy</h2>
@@ -363,15 +308,11 @@ Spotify jest opcjonalne. Odkrywanie muzyki działa bez logowania.
 <label for="excluded">
 Wpisz wykonawców oddzielonych przecinkami
 </label>
-<input
-  id="excluded"
-  type="text"
-  placeholder="Np. Spazma, Młody West"
->
+<input id="excluded" type="text"
+placeholder="Np. Spazma, Młody West">
 <button id="saveExcluded" class="secondary full">
 Zapisz wykluczenia
 </button>
-<p id="excludedStatus" class="status"></p>
 </section>
 
 <h2>Co chcesz odkrywać?</h2>
@@ -394,20 +335,16 @@ Zapisz wykluczenia
 </section>
 
 <h2>Opisz, czego szukasz</h2>
-<textarea
-  id="vibe"
-  aria-label="Opis muzyki"
-  placeholder="Np. Drake - Sacrifices
-Late night vibe, wolny, melancholijny klimat, delikatny beat."
-></textarea>
+<textarea id="vibe" aria-label="Opis muzyki"
+placeholder="Np. Travis Scott - Drugs You Should Try It
+Wolny, psychodeliczny klimat, delikatna gitara, nocny vibe."></textarea>
 
 <details>
 <summary>Jak napisać dobry opis? Przykłady</summary>
 <div class="tip">
-Pierwsza linia:
-<strong>Wykonawca - Tytuł</strong>.
-W kolejnych liniach opisz klimat, tempo,
-wokal lub instrumenty.
+Pierwsza linia: <strong>Wykonawca - Tytuł</strong>.
+W kolejnych liniach opisz klimat, tempo, wokal
+lub instrumenty.
 </div>
 <button class="example"
 data-example="Drake - Sacrifices&#10;Late night vibe, melodyjny rap, spokojny klimat">
@@ -423,22 +360,18 @@ PARTYNEXTDOOR — Bout It
 </button>
 </details>
 
-<button id="search" class="full">
-Odkryj utwory
-</button>
+<button id="search" class="full">Odkryj utwory</button>
 <p id="searchStatus" class="status" role="status"></p>
 <p id="aiStatus" class="ai-note" hidden></p>
 
 <div id="results"></div>
 <p id="pageInfo" class="page-info" hidden></p>
-
 <button id="loadMore" class="outline full" hidden>
 Nowe 10 utworów
 </button>
 
 <section id="albumSection" hidden>
 <h2>Albumy dla Ciebie</h2>
-<p id="albumStatus" class="status"></p>
 <div id="albumResults" class="album-grid"></div>
 <button id="moreAlbums" class="outline full" hidden>
 Inne albumy
@@ -446,10 +379,9 @@ Inne albumy
 </section>
 
 <p class="info">
-Taster 2.7 — rekomendacje Last.fm,
-opcjonalny ranking Gemini.
-Okładki i albumy z katalogu iTunes.
-Spotify jest używane wyłącznie na żądanie.
+Taster 2.8 — rekomendacje Last.fm, opcjonalny ranking Gemini,
+okładki z katalogu Apple Music.
+Spotify API używane jest tylko po kliknięciu odpowiedniej akcji.
 AI nie odsłuchuje nagrań.
 </p>
 
@@ -458,137 +390,86 @@ AI nie odsłuchuje nagrań.
 <script>
 'use strict';
 
-const CLIENT_ID =
-  '8dccb4e9bb33404a8363f0fe8a2f5675';
-
-const REDIRECT_URI =
-  'https://vibefinder-ecru.vercel.app/';
-
-const SCOPES =
-  'user-library-modify user-library-read';
-
-const STORE = 'vf03_';
-const GLOBAL_STORE = 'taster27_';
-const COOLDOWN_KEY =
-  'taster_spotify_cooldown_v25';
+const CLIENT_ID = '8dccb4e9bb33404a8363f0fe8a2f5675';
+const REDIRECT_URI = 'https://vibefinder-ecru.vercel.app/';
+const SCOPES = 'user-library-read user-library-modify';
 
 const $ = id => document.getElementById(id);
 
-const norm = value => String(value || '')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase()
-  .replace(/ł/g, 'l')
-  .replace(/[^a-z0-9]+/g, ' ')
-  .trim();
+const STORE = 'taster28_';
+const COOLDOWN_KEY = 'taster_spotify_cooldown_v25';
 
-let user = null;
 let busy = false;
 let session = null;
 let albums = [];
 let albumCursor = 0;
-let searchVersion = 0;
 
-const resolvedTracks = new Map();
-const favoriteStates = new Map();
-const artworkCache = new Map();
-const artworkPending = new Map();
+const catalogCache = new Map();
+const catalogPending = new Map();
+const spotifyCache = new Map();
+const favoriteCache = new Map();
 
-function globalRead(key, fallback) {
-  try {
-    const raw = localStorage.getItem(
-      GLOBAL_STORE + key
-    );
-    return raw === null
-      ? fallback
-      : JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
+function norm(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/ł/g, 'l')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
-function globalWrite(key, value) {
-  try {
-    localStorage.setItem(
-      GLOBAL_STORE + key,
-      JSON.stringify(value)
-    );
-  } catch {}
+function cleanTitle(value) {
+  return norm(
+    String(value || '')
+      .replace(/\([^)]*(?:feat|ft|remaster|explicit|clean)[^)]*\)/gi, '')
+      .replace(/\[[^\]]*(?:feat|ft|remaster|explicit|clean)[^\]]*\]/gi, '')
+  );
 }
 
-function prefix() {
-  return user?.id
-    ? STORE + 'user_' + user.id + '_'
-    : null;
+function keyOf(item) {
+  return norm(item.artist) + '|' +
+    cleanTitle(item.name || item.title);
 }
 
 function read(key, fallback) {
-  if (!prefix()) return fallback;
-
   try {
-    const raw = localStorage.getItem(
-      prefix() + key
-    );
-    return raw === null
-      ? fallback
-      : JSON.parse(raw);
+    const raw = localStorage.getItem(STORE + key);
+    return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
   }
 }
 
 function write(key, value) {
-  if (!prefix()) return;
-
   try {
-    localStorage.setItem(
-      prefix() + key,
-      JSON.stringify(value)
-    );
+    localStorage.setItem(STORE + key, JSON.stringify(value));
   } catch {}
 }
 
-function status(id, message, error = false) {
+function status(id, text, error = false) {
   const el = $(id);
-  el.textContent = message;
-  el.className =
-    'status' + (error ? ' error' : '');
-}
-
-function candidateTitle(item) {
-  return String(
-    item.name || item.title || ''
-  ).trim();
-}
-
-function candidateKey(item) {
-  return norm(candidateTitle(item)) +
-    '|' + norm(item.artist);
+  el.textContent = text;
+  el.classList.toggle('error', error);
 }
 
 function mode() {
   return document.querySelector(
-    'input[name=discoveryMode]:checked'
+    'input[name="discoveryMode"]:checked'
   )?.value || 'deep';
 }
 
 function updateMode() {
   const descriptions = {
-    deep:
-      'Priorytet dla mniej oczywistych utworów ' +
-      'o podobnym klimacie.',
-    underground:
-      'Większy nacisk na mniej oczywistych wykonawców.',
-    mixed:
-      'Najszerszy wybór podobnej muzyki.'
+    deep: 'Priorytet dla mniej oczywistych utworów o podobnym klimacie.',
+    underground: 'Większy nacisk na mniej oczywistych wykonawców.',
+    mixed: 'Najszerszy wybór podobnej muzyki.'
   };
 
-  $('modeDescription').textContent =
-    descriptions[mode()];
-
-  globalWrite('mode', mode());
+  $('modeDescription').textContent = descriptions[mode()];
+  write('mode', mode());
   session = null;
-  searchVersion++;
   clearResults();
 }
 
@@ -597,8 +478,6 @@ function clearResults() {
   $('loadMore').hidden = true;
   $('pageInfo').hidden = true;
   $('aiStatus').hidden = true;
-  $('aiStatus').textContent = '';
-
   albums = [];
   albumCursor = 0;
   $('albumResults').replaceChildren();
@@ -606,99 +485,80 @@ function clearResults() {
   $('moreAlbums').hidden = true;
 }
 
-// SPOTIFY — LIMIT I LOGOWANIE
+function excludedArtists() {
+  return $('excluded').value
+    .split(',')
+    .map(norm)
+    .filter(Boolean);
+}
+
+function rejected() {
+  return new Set(read('rejected', []));
+}
+
+function liked() {
+  return read('liked', {});
+}
+
+// SPOTIFY: LIMIT ZAPYTAŃ
 
 function cooldownUntil() {
   try {
-    return Number(
-      localStorage.getItem(COOLDOWN_KEY)
-    ) || 0;
+    return Number(localStorage.getItem(COOLDOWN_KEY)) || 0;
   } catch {
     return 0;
   }
 }
 
 function remainingCooldown() {
-  return Math.max(
-    0,
-    cooldownUntil() - Date.now()
-  );
+  return Math.max(0, cooldownUntil() - Date.now());
 }
 
-function waitText(milliseconds) {
-  const seconds = Math.ceil(
-    milliseconds / 1000
-  );
-
+function waitText(ms) {
+  const seconds = Math.ceil(ms / 1000);
   return seconds < 60
     ? seconds + ' s'
     : Math.ceil(seconds / 60) + ' min';
 }
 
 function cooldownMessage() {
-  const remaining = remainingCooldown();
-
-  if (!remaining) return '';
-
-  return 'Spotify ogranicza zapytania (429). ' +
-    'Pozostało około ' +
-    waitText(remaining) +
-    '. Wyszukiwanie muzyki nadal działa.';
+  const ms = remainingCooldown();
+  return ms
+    ? 'Spotify ogranicza zapytania (429). Spróbuj za około ' +
+      waitText(ms) + '.'
+    : '';
 }
 
 function updateCooldownUI() {
-  const message = cooldownMessage();
-
-  $('spotifyLimit').hidden = !message;
-
-  if (message) {
-    status('spotifyLimit', message, true);
-  } else {
-    $('spotifyLimit').textContent = '';
-  }
+  const text = cooldownMessage();
+  $('spotifyLimit').hidden = !text;
+  $('spotifyLimit').textContent = text;
 }
 
 function retryAfterMs(value) {
-  if (!value) return null;
+  if (!value) return 60000;
 
   const seconds = Number(value);
-
-  if (
-    Number.isFinite(seconds) &&
-    seconds >= 0
-  ) {
+  if (Number.isFinite(seconds) && seconds >= 0) {
     return seconds * 1000;
   }
 
   const date = Date.parse(value);
-
   return Number.isFinite(date)
     ? Math.max(0, date - Date.now())
-    : null;
-}
-
-function rateLimitError() {
-  const error = new Error(
-    cooldownMessage() ||
-    'Spotify ograniczyło zapytania (429).'
-  );
-
-  error.status = 429;
-  return error;
+    : 60000;
 }
 
 async function spotifyRequest(path, options = {}) {
-  if (remainingCooldown() > 0) {
+  if (remainingCooldown()) {
     updateCooldownUI();
-    throw rateLimitError();
+    const error = new Error(cooldownMessage());
+    error.status = 429;
+    throw error;
   }
 
-  const token =
-    sessionStorage.getItem('spotify_token');
-
-  if (!token) {
-    throw Error('Połącz Spotify.');
-  }
+  const token = sessionStorage.getItem('spotify_token');
+  if (!token) throw Error('Połącz Spotify.');
 
   const response = await fetch(
     'https://api.spotify.com/v1' + path,
@@ -712,28 +572,23 @@ async function spotifyRequest(path, options = {}) {
   );
 
   if (response.status === 429) {
-    const retry = retryAfterMs(
-      response.headers.get('Retry-After')
+    const wait = Math.max(
+      1000,
+      retryAfterMs(response.headers.get('Retry-After'))
     );
-
-    const wait = retry === null
-      ? 60000
-      : Math.max(1000, retry);
 
     try {
       localStorage.setItem(
         COOLDOWN_KEY,
-        String(
-          Math.max(
-            cooldownUntil(),
-            Date.now() + wait
-          )
-        )
+        String(Math.max(cooldownUntil(), Date.now() + wait))
       );
     } catch {}
 
     updateCooldownUI();
-    throw rateLimitError();
+
+    const error = new Error(cooldownMessage());
+    error.status = 429;
+    throw error;
   }
 
   if (!response.ok) {
@@ -741,39 +596,27 @@ async function spotifyRequest(path, options = {}) {
 
     try {
       const data = await response.json();
-      detail =
-        data.error?.message ||
-        data.message ||
-        '';
+      detail = data.error?.message || data.message || '';
     } catch {}
 
     const error = new Error(
-      'Spotify ' + response.status +
-      (detail ? ': ' + detail : '')
+      response.status === 401
+        ? 'Sesja Spotify wygasła. Rozłącz konto i zaloguj się ponownie.'
+        : 'Spotify ' + response.status +
+          (detail ? ': ' + detail : '')
     );
 
     error.status = response.status;
-
-    if (response.status === 401) {
-      error.message =
-        'Sesja Spotify wygasła. ' +
-        'Rozłącz konto i zaloguj się ponownie.';
-    }
-
     throw error;
   }
 
-  if (response.status === 204) {
-    return null;
-  }
+  if (response.status === 204) return null;
 
-  const type =
-    response.headers.get('content-type') || '';
-
-  return type.includes('json')
-    ? response.json()
-    : null;
+  const type = response.headers.get('content-type') || '';
+  return type.includes('json') ? response.json() : null;
 }
+
+// SPOTIFY: LOGOWANIE
 
 function randomString(length) {
   const bytes = crypto.getRandomValues(
@@ -804,15 +647,8 @@ async function login() {
     new TextEncoder().encode(verifier)
   );
 
-  sessionStorage.setItem(
-    'pkce_verifier',
-    verifier
-  );
-
-  sessionStorage.setItem(
-    'oauth_state',
-    state
-  );
+  sessionStorage.setItem('pkce_verifier', verifier);
+  sessionStorage.setItem('oauth_state', state);
 
   location.href =
     'https://accounts.spotify.com/authorize?' +
@@ -828,11 +664,10 @@ async function login() {
 }
 
 async function exchange(code) {
-  const verifier =
-    sessionStorage.getItem('pkce_verifier');
+  const verifier = sessionStorage.getItem('pkce_verifier');
 
   if (!verifier) {
-    throw Error('Brak danych logowania.');
+    throw Error('Brak danych logowania. Spróbuj ponownie.');
   }
 
   const response = await fetch(
@@ -840,8 +675,7 @@ async function exchange(code) {
     {
       method: 'POST',
       headers: {
-        'Content-Type':
-          'application/x-www-form-urlencoded'
+        'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: new URLSearchParams({
         client_id: CLIENT_ID,
@@ -863,16 +697,8 @@ async function exchange(code) {
     );
   }
 
-  sessionStorage.setItem(
-    'spotify_token',
-    data.access_token
-  );
-
-  sessionStorage.setItem(
-    'spotify_scopes',
-    data.scope || ''
-  );
-
+  sessionStorage.setItem('spotify_token', data.access_token);
+  sessionStorage.setItem('spotify_scopes', data.scope || '');
   sessionStorage.removeItem('pkce_verifier');
   sessionStorage.removeItem('oauth_state');
 }
@@ -882,20 +708,15 @@ function favoriteScopes() {
     sessionStorage.getItem('spotify_scopes') || ''
   ).split(/\s+/);
 
-  return (
-    scopes.includes('user-library-read') &&
-    scopes.includes('user-library-modify')
-  );
+  return scopes.includes('user-library-read') &&
+    scopes.includes('user-library-modify');
 }
 
 function renderAccount() {
   const box = $('account');
   box.replaceChildren();
 
-  const token =
-    sessionStorage.getItem('spotify_token');
-
-  if (!token) {
+  if (!sessionStorage.getItem('spotify_token')) {
     const button = document.createElement('button');
     button.textContent = 'Połącz ze Spotify';
     button.onclick = login;
@@ -903,17 +724,14 @@ function renderAccount() {
 
     status(
       'status',
-      'Spotify jest opcjonalne. ' +
-      'Połącz konto, aby zapisywać utwory.'
+      'Odkrywanie muzyki działa bez Spotify. ' +
+      'Połącz konto, aby dodawać utwory do Polubionych.'
     );
     return;
   }
 
   const name = document.createElement('strong');
-  name.textContent =
-    user?.display_name
-      ? 'Spotify: ' + user.display_name
-      : 'Spotify połączone';
+  name.textContent = 'Spotify połączone';
 
   const logout = document.createElement('button');
   logout.className = 'small secondary';
@@ -922,8 +740,6 @@ function renderAccount() {
   logout.onclick = () => {
     sessionStorage.removeItem('spotify_token');
     sessionStorage.removeItem('spotify_scopes');
-    sessionStorage.removeItem('taster_cached_user');
-    user = null;
     renderAccount();
   };
 
@@ -931,59 +747,216 @@ function renderAccount() {
 
   status(
     'status',
-    'Konto połączone. ' +
-    'Spotify API jest używane tylko po kliknięciu.'
+    'Konto połączone. Taster nie pobiera automatycznie playlist ' +
+    'ani biblioteki Spotify.'
   );
 }
 
-// PREFERENCJE
+// ITUNES: OKŁADKI I DANE KATALOGOWE
 
-function excluded() {
-  const value = globalRead(
-    'excluded',
-    null
+function catalogUrl(candidate) {
+  return 'https://itunes.apple.com/search?' +
+    new URLSearchParams({
+      term: candidate.artist + ' ' +
+        (candidate.name || candidate.title),
+      media: 'music',
+      entity: 'song',
+      country: 'US',
+      limit: '25'
+    });
+}
+
+function titleVariants(value) {
+  const original = cleanTitle(value);
+  const variants = new Set([original]);
+
+  const withoutPrefix = original.replace(
+    /^(?:days before rodeo|mixtape|album)\s+/,
+    ''
   );
 
-  const raw = value === null
-    ? read('excluded', '')
-    : value;
+  if (withoutPrefix) variants.add(withoutPrefix);
 
-  return String(raw)
-    .split(',')
-    .map(norm)
-    .filter(Boolean);
+  const parts = String(value || '').split(/[:–—]/);
+  if (parts.length > 1) {
+    variants.add(cleanTitle(parts[parts.length - 1]));
+  }
+
+  return [...variants].filter(Boolean);
 }
 
-function rejected() {
-  return new Set(
-    globalRead('rejected_keys', [])
+function artistMatches(expected, actual) {
+  const a = norm(expected);
+  const b = norm(actual);
+
+  if (!a || !b) return false;
+  if (a === b) return true;
+
+  const separators =
+    /(?:\s+(?:feat|ft|and|with)\s+|\s*,\s*|\s*&\s*)/i;
+
+  const actualParts = String(actual)
+    .split(separators)
+    .map(norm);
+
+  const expectedParts = String(expected)
+    .split(separators)
+    .map(norm);
+
+  return actualParts.includes(a) ||
+    expectedParts.includes(b);
+}
+
+function scoreCatalog(candidate, result) {
+  if (!result?.artworkUrl100) return -1;
+
+  if (!artistMatches(candidate.artist, result.artistName)) {
+    return -1;
+  }
+
+  const expectedTitles = titleVariants(
+    candidate.name || candidate.title
   );
+
+  const actualTitles = titleVariants(
+    result.trackName || result.trackCensoredName
+  );
+
+  let titleScore = -1;
+
+  for (const expected of expectedTitles) {
+    for (const actual of actualTitles) {
+      if (expected === actual) {
+        titleScore = Math.max(titleScore, 100);
+      } else if (
+        expected.length >= 6 &&
+        actual.length >= 6 &&
+        (
+          expected.startsWith(actual + ' ') ||
+          actual.startsWith(expected + ' ')
+        )
+      ) {
+        titleScore = Math.max(titleScore, 70);
+      }
+    }
+  }
+
+  if (titleScore < 0) return -1;
+
+  const exactArtist =
+    norm(candidate.artist) === norm(result.artistName);
+
+  return titleScore + (exactArtist ? 20 : 5);
 }
 
-function liked() {
-  return globalRead('liked_keys', {});
+function biggerArtwork(url) {
+  if (!url) return '';
+
+  return String(url)
+    .replace(/100x100bb\.(jpg|png)/i, '600x600bb.$1')
+    .replace(/100x100-75\.(jpg|png)/i, '600x600-75.$1');
 }
 
-function updateLiked(key, value) {
-  const data = liked();
+async function catalogLookup(candidate) {
+  const key = keyOf(candidate);
 
-  data[key] = {
-    ...(data[key] || {}),
-    ...value
+  if (catalogCache.has(key)) {
+    return catalogCache.get(key);
+  }
+
+  if (catalogPending.has(key)) {
+    return catalogPending.get(key);
+  }
+
+  const task = (async () => {
+    try {
+      const response = await fetch(catalogUrl(candidate));
+
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      let best = null;
+      let bestScore = -1;
+
+      for (const item of data.results || []) {
+        const score = scoreCatalog(candidate, item);
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+
+      if (!best || bestScore < 0) return null;
+
+      return {
+        title: best.trackName,
+        artist: best.artistName,
+        album: best.collectionName || '',
+        artwork: biggerArtwork(best.artworkUrl100),
+        albumId: best.collectionId || null,
+        trackId: best.trackId || null,
+        albumUrl: best.collectionViewUrl || '',
+        trackUrl: best.trackViewUrl || ''
+      };
+    } catch {
+      return null;
+    }
+  })();
+
+  catalogPending.set(key, task);
+
+  try {
+    const result = await task;
+    catalogCache.set(key, result);
+    return result;
+  } finally {
+    catalogPending.delete(key);
+  }
+}
+
+function coverElement(className) {
+  const box = document.createElement('div');
+  box.className = className;
+  box.textContent = '♪';
+  return box;
+}
+
+function setCover(box, url, alt) {
+  if (!url) return;
+
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = alt;
+  img.loading = 'lazy';
+  img.referrerPolicy = 'no-referrer';
+
+  img.onload = () => {
+    box.replaceChildren(img);
   };
 
-  globalWrite('liked_keys', data);
+  img.onerror = () => {
+    box.replaceChildren(document.createTextNode('♪'));
+  };
 }
 
-function excludedCandidate(candidate) {
-  const artist = norm(candidate.artist);
+async function enrichCard(candidate, cover, onCatalog) {
+  const result = await catalogLookup(candidate);
 
-  return excluded().some(
-    name => name === artist
+  if (!result || !cover.isConnected) return;
+
+  setCover(
+    cover,
+    result.artwork,
+    'Okładka: ' + result.album
   );
+
+  if (typeof onCatalog === 'function') {
+    onCatalog(result);
+  }
 }
 
-// WYSZUKIWANIE
+// BACKEND
 
 function parseReference(text) {
   for (let line of String(text).split('\n')) {
@@ -1029,18 +1002,13 @@ async function discover(description, selectedMode) {
     );
 
     if (!response.ok) {
-      throw Error(
-        'Backend ' + response.status
-      );
+      throw Error('Backend ' + response.status);
     }
 
     const data = await response.json();
 
     if (data.status !== 'ok') {
-      throw Error(
-        data.error ||
-        'Błąd rekomendacji.'
-      );
+      throw Error(data.error || 'Błąd rekomendacji.');
     }
 
     return data;
@@ -1051,31 +1019,33 @@ async function discover(description, selectedMode) {
 
 function buildCandidates(backend, reference) {
   const seen = new Set();
-
-  const referenceKey =
-    norm(reference.title) +
-    '|' +
-    norm(reference.artist);
+  const exclusions = excludedArtists();
+  const rejectedKeys = rejected();
 
   return (backend.tracks || [])
     .filter(candidate => {
       if (
         !candidate.artist ||
-        !candidateTitle(candidate)
+        !(candidate.name || candidate.title)
       ) return false;
 
-      const key = candidateKey(candidate);
+      const key = keyOf(candidate);
 
       if (
-        key === referenceKey ||
         seen.has(key) ||
-        rejected().has(key) ||
-        excludedCandidate(candidate)
+        rejectedKeys.has(key) ||
+        exclusions.includes(norm(candidate.artist))
       ) return false;
+
+      const referenceKey =
+        norm(reference.artist) + '|' +
+        cleanTitle(reference.title);
+
+      if (key === referenceKey) return false;
 
       if (
         /\b(skit|interlude|karaoke|tribute|podcast|commentary|interview)\b/i
-          .test(candidateTitle(candidate))
+          .test(candidate.name || candidate.title)
       ) return false;
 
       seen.add(key);
@@ -1083,378 +1053,61 @@ function buildCandidates(backend, reference) {
     })
     .map((candidate, index) => ({
       ...candidate,
-      rank: Number.isFinite(
-        Number(candidate.rank)
-      )
+      rank: Number.isFinite(Number(candidate.rank))
         ? Number(candidate.rank)
         : Number(candidate.score) || 0,
       index
     }))
     .sort(
-      (a, b) =>
-        b.rank - a.rank ||
-        a.index - b.index
+      (a, b) => b.rank - a.rank || a.index - b.index
     );
 }
 
-// OKŁADKI — PUBLICZNY KATALOG ITUNES
-
-function largeArtwork(url) {
-  if (!url || !/^https:\/\//i.test(url)) {
-    return '';
-  }
-
-  return url.replace(
-    /\d+x\d+bb\.(jpg|png)/i,
-    '600x600bb.$1'
-  );
-}
-
-function matchCatalogTrack(item, candidate) {
-  const wantedTitle = norm(
-    candidateTitle(candidate)
-  );
-
-  const wantedArtist = norm(
-    candidate.artist
-  );
-
-  const actualTitle = norm(item.trackName);
-  const actualArtist = norm(item.artistName);
-
-  if (
-    !wantedTitle ||
-    !wantedArtist ||
-    !actualTitle ||
-    !actualArtist
-  ) return false;
-
-  const titleMatches =
-    actualTitle === wantedTitle ||
-    actualTitle.startsWith(wantedTitle + ' ') ||
-    wantedTitle.startsWith(actualTitle + ' ');
-
-  const artistMatches =
-    actualArtist === wantedArtist ||
-    actualArtist.startsWith(
-      wantedArtist + ' '
-    ) ||
-    wantedArtist.startsWith(
-      actualArtist + ' '
-    );
-
-  return titleMatches && artistMatches;
-}
-
-async function catalogLookup(candidate) {
-  const key = candidateKey(candidate);
-
-  if (artworkCache.has(key)) {
-    return artworkCache.get(key);
-  }
-
-  if (artworkPending.has(key)) {
-    return artworkPending.get(key);
-  }
-
-  const promise = (async () => {
-    const controller = new AbortController();
-
-    const timer = setTimeout(
-      () => controller.abort(),
-      9000
-    );
-
-    try {
-      const query =
-        candidate.artist + ' ' +
-        candidateTitle(candidate);
-
-      const url =
-        'https://itunes.apple.com/search?' +
-        new URLSearchParams({
-          term: query,
-          media: 'music',
-          entity: 'song',
-          country: 'US',
-          limit: '15'
-        });
-
-      const response = await fetch(
-        url,
-        {
-          signal: controller.signal
-        }
-      );
-
-      if (!response.ok) {
-        return null;
-      }
-
-      const data = await response.json();
-
-      const item = (data.results || [])
-        .find(result =>
-          matchCatalogTrack(
-            result,
-            candidate
-          )
-        );
-
-      if (!item) return null;
-
-      return {
-        artwork: largeArtwork(
-          item.artworkUrl100
-        ),
-        album: item.collectionName || '',
-        artist: item.artistName || candidate.artist,
-        collectionId: item.collectionId || null,
-        trackId: item.trackId || null
-      };
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  })();
-
-  artworkPending.set(key, promise);
-
-  try {
-    const result = await promise;
-
-    // Brak wyniku nie jest zapamiętywany na stałe.
-    if (result) {
-      artworkCache.set(key, result);
-    }
-
-    return result;
-  } finally {
-    artworkPending.delete(key);
-  }
-}
-
-function makeImage(url, className, alt) {
-  const image = document.createElement('img');
-
-  image.className = className;
-  image.src = url;
-  image.alt = alt;
-  image.loading = 'lazy';
-  image.referrerPolicy = 'no-referrer';
-
-  image.onerror = () => {
-    image.style.visibility = 'hidden';
-  };
-
-  return image;
-}
-
-function addAlbumFromCatalog(info) {
-  if (!info?.album || !info.artwork) return;
-
-  const key =
-    norm(info.album) +
-    '|' +
-    norm(info.artist);
-
-  if (
-    albums.some(album =>
-      album.key === key
-    )
-  ) return;
-
-  albums.push({
-    key,
-    name: info.album,
-    artist: info.artist,
-    artwork: info.artwork,
-    collectionId: info.collectionId
-  });
-
-  $('albumSection').hidden = false;
-
-  if (!albumCursor) {
-    renderAlbums();
-  } else if (albumCursor < albums.length) {
-    $('moreAlbums').hidden = false;
-  }
-}
-
-function renderAlbums() {
-  const chosen = albums.slice(
-    albumCursor,
-    albumCursor + 3
-  );
-
-  if (!chosen.length) {
-    $('moreAlbums').hidden = true;
-    return;
-  }
-
-  for (const album of chosen) {
-    const card = document.createElement('article');
-    card.className = 'album-card';
-
-    const cover = makeImage(
-      album.artwork,
-      'album-cover',
-      'Okładka albumu ' + album.name
-    );
-
-    const title = document.createElement('div');
-    title.className = 'album-title';
-    title.textContent = album.name;
-
-    const artist = document.createElement('div');
-    artist.className = 'album-artist';
-    artist.textContent = album.artist;
-
-    const link = document.createElement('a');
-    link.className = 'album-link';
-    link.textContent = 'Znajdź w Spotify';
-
-    link.href =
-      'https://open.spotify.com/search/' +
-      encodeURIComponent(
-        album.artist + ' ' + album.name
-      ) +
-      '/albums';
-
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-
-    card.append(
-      cover,
-      title,
-      artist,
-      link
-    );
-
-    $('albumResults').append(card);
-  }
-
-  albumCursor += chosen.length;
-
-  $('albumStatus').textContent =
-    'Albumy powiązane z odnalezionymi utworami.';
-
-  $('moreAlbums').hidden =
-    albumCursor >= albums.length;
-}
-
-async function enrichVisibleCards(items, version) {
-  // Mała kolejka, bez masowego wysyłania
-  // kilkudziesięciu zapytań jednocześnie.
-  const queue = [...items];
-  const workerCount = Math.min(
-    2,
-    queue.length
-  );
-
-  async function worker() {
-    while (queue.length) {
-      if (version !== searchVersion) return;
-
-      const item = queue.shift();
-
-      const info = await catalogLookup(
-        item.candidate
-      );
-
-      if (version !== searchVersion) return;
-
-      if (info?.artwork) {
-        const image = makeImage(
-          info.artwork,
-          'track-cover',
-          'Okładka ' +
-          candidateTitle(item.candidate)
-        );
-
-        item.cover.replaceWith(image);
-      }
-
-      if (info) {
-        addAlbumFromCatalog(info);
-      }
-    }
-  }
-
-  await Promise.all(
-    Array.from(
-      {length:workerCount},
-      () => worker()
-    )
-  );
-}
-
-// SPOTIFY — BEZPOŚREDNIE LINKI NA ŻĄDANIE
+// SPOTIFY: ROZPOZNAWANIE NA ŻĄDANIE
 
 function spotifySearchUrl(candidate) {
-  return (
-    'https://open.spotify.com/search/' +
+  return 'https://open.spotify.com/search/' +
     encodeURIComponent(
       candidate.artist + ' ' +
-      candidateTitle(candidate)
-    )
-  );
+      (candidate.name || candidate.title)
+    );
 }
 
 function matchesSpotify(track, candidate) {
   if (!track?.artists?.length) return false;
 
-  const expectedTitle = norm(
-    candidateTitle(candidate)
+  const expectedTitles = titleVariants(
+    candidate.name || candidate.title
   );
 
-  const expectedArtist = norm(
-    candidate.artist
+  const actualTitles = titleVariants(track.name);
+
+  const titleMatch = expectedTitles.some(
+    expected => actualTitles.some(
+      actual => expected === actual
+    )
   );
 
-  const actualTitle = norm(track.name);
+  const artistMatch = track.artists.some(
+    artist => artistMatches(
+      candidate.artist,
+      artist.name
+    )
+  );
 
-  const titleMatches =
-    actualTitle === expectedTitle ||
-    actualTitle.startsWith(
-      expectedTitle + ' '
-    );
-
-  const artistMatches =
-    track.artists.some(
-      artist =>
-        norm(artist.name) === expectedArtist
-    );
-
-  return titleMatches && artistMatches;
+  return titleMatch && artistMatch;
 }
 
 async function resolveSpotifyTrack(candidate) {
-  const key = candidateKey(candidate);
+  const key = keyOf(candidate);
 
-  if (resolvedTracks.has(key)) {
-    return resolvedTracks.get(key);
+  if (spotifyCache.has(key)) {
+    return spotifyCache.get(key);
   }
 
-  const saved = liked()[key];
-
-  if (saved?.spotifyId) {
-    const track = {
-      id: saved.spotifyId,
-      external_urls: {
-        spotify:
-          'https://open.spotify.com/track/' +
-          saved.spotifyId
-      }
-    };
-
-    resolvedTracks.set(key, track);
-    return track;
-  }
-
-  const title = candidateTitle(candidate)
-    .replace(/"/g, '');
+  const title = String(
+    candidate.name || candidate.title
+  ).replace(/"/g, '');
 
   const artist = String(
     candidate.artist
@@ -1469,130 +1122,22 @@ async function resolveSpotifyTrack(candidate) {
     new URLSearchParams({
       q: query,
       type: 'track',
-      limit: '10',
-      market: 'PL'
+      limit: '10'
     })
   );
 
-  const track = (
-    data.tracks?.items || []
-  ).find(
-    item => matchesSpotify(
-      item,
-      candidate
-    )
-  );
+  const track = (data.tracks?.items || [])
+    .find(item => matchesSpotify(item, candidate));
 
   if (!track) {
     throw Error(
-      'Nie udało się potwierdzić dokładnego ' +
-      'utworu w Spotify.'
+      'Nie udało się jednoznacznie znaleźć tego utworu w Spotify.'
     );
   }
 
-  resolvedTracks.set(key, track);
-
-  updateLiked(key, {
-    name: candidateTitle(candidate),
-    artist: candidate.artist,
-    spotifyId: track.id
-  });
-
+  spotifyCache.set(key, track);
   return track;
 }
-
-function directSpotifyUrl(track) {
-  return (
-    track.external_urls?.spotify ||
-    'https://open.spotify.com/track/' +
-    track.id
-  );
-}
-
-function showFallback(message, candidate, error) {
-  message.replaceChildren();
-
-  const text = document.createElement('div');
-  text.className = 'error';
-  text.textContent = error.message;
-
-  const link = document.createElement('a');
-  link.className = 'fallback-link';
-  link.href = spotifySearchUrl(candidate);
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.textContent =
-    'Otwórz wyszukiwanie Spotify';
-
-  message.append(text, link);
-}
-
-function spotifyOpenButton(candidate, message) {
-  const button = document.createElement('button');
-
-  button.className = 'spotify-link';
-  button.type = 'button';
-  button.textContent = 'Otwórz w Spotify';
-
-  button.onclick = async () => {
-    // Otwieramy kartę bezpośrednio po kliknięciu.
-    // Dzięki temu Safari nie blokuje przejścia
-    // po zakończeniu asynchronicznego wyszukiwania.
-    const tab = window.open(
-      'about:blank',
-      '_blank'
-    );
-
-    button.disabled = true;
-    message.replaceChildren();
-
-    try {
-      const track = await resolveSpotifyTrack(
-        candidate
-      );
-
-      const url = directSpotifyUrl(track);
-
-      if (tab && !tab.closed) {
-        tab.location.replace(url);
-      } else {
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent =
-          'Otwórz konkretny utwór';
-        link.className = 'fallback-link';
-        message.append(link);
-      }
-    } catch (error) {
-      if (tab && !tab.closed) {
-        tab.close();
-      }
-
-      if (
-        error.message === 'Połącz Spotify.'
-      ) {
-        error.message =
-          'Połącz Spotify, aby uzyskać ' +
-          'bezpośredni link do utworu.';
-      }
-
-      showFallback(
-        message,
-        candidate,
-        error
-      );
-    } finally {
-      button.disabled = false;
-      updateCooldownUI();
-    }
-  };
-
-  return button;
-}
-
-// SERDUSZKA
 
 function libraryPath(id) {
   return '/me/library?' +
@@ -1609,8 +1154,8 @@ function containsPath(id) {
 }
 
 async function getFavoriteState(track) {
-  if (favoriteStates.has(track.id)) {
-    return favoriteStates.get(track.id);
+  if (favoriteCache.has(track.id)) {
+    return favoriteCache.get(track.id);
   }
 
   const data = await spotifyRequest(
@@ -1618,71 +1163,105 @@ async function getFavoriteState(track) {
   );
 
   if (!Array.isArray(data)) {
-    throw Error(
-      'Spotify nie zwróciło stanu polubienia.'
-    );
+    throw Error('Spotify nie zwróciło stanu polubienia.');
   }
 
   const saved = !!data[0];
-
-  favoriteStates.set(track.id, saved);
+  favoriteCache.set(track.id, saved);
   return saved;
 }
 
-function heartButton(candidate, message) {
-  const key = candidateKey(candidate);
+function openSpotify(candidate, button, message) {
+  const searchUrl = spotifySearchUrl(candidate);
 
+  button.onclick = async () => {
+    if (!sessionStorage.getItem('spotify_token')) {
+      window.open(searchUrl, '_blank', 'noopener');
+      return;
+    }
+
+    const tab = window.open('about:blank', '_blank');
+
+    button.disabled = true;
+    message.textContent =
+      'Szukam bezpośredniego linku Spotify...';
+
+    try {
+      const track = await resolveSpotifyTrack(candidate);
+
+      const url =
+        track.external_urls?.spotify ||
+        'https://open.spotify.com/track/' + track.id;
+
+      if (tab) {
+        tab.location.replace(url);
+      } else {
+        location.href = url;
+      }
+
+      message.textContent = '';
+    } catch {
+      if (tab) {
+        tab.location.replace(searchUrl);
+
+        message.textContent =
+          'Nie udało się uzyskać bezpośredniego linku. ' +
+          'Otwarto wyszukiwanie Spotify.';
+      } else {
+        const link = document.createElement('a');
+        link.href = searchUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Otwórz wyszukiwanie Spotify';
+        message.replaceChildren(link);
+      }
+
+      updateCooldownUI();
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function heartButton(candidate, message) {
+  const key = keyOf(candidate);
   const button = document.createElement('button');
+
   button.type = 'button';
   button.className = 'heart-button';
 
   function setSaved(saved) {
     button.classList.toggle('saved', saved);
-    button.setAttribute(
-      'aria-pressed',
-      String(saved)
-    );
-
     button.textContent = saved
       ? '♥ Polubiono'
       : '♡ Polub w Spotify';
+    button.setAttribute('aria-pressed', String(saved));
   }
 
-  setSaved(
-    !!liked()[key]?.spotifySaved
-  );
+  setSaved(!!liked()[key]?.spotifySaved);
 
   button.onclick = async () => {
     if (!sessionStorage.getItem('spotify_token')) {
-      message.textContent =
-        'Najpierw połącz Spotify.';
-      message.classList.add('error');
+      message.textContent = 'Najpierw połącz Spotify.';
       return;
     }
 
     if (!favoriteScopes()) {
       message.textContent =
         'Rozłącz i połącz Spotify ponownie, ' +
-        'aby nadać uprawnienia.';
-      message.classList.add('error');
+        'aby nadać dostęp do biblioteki.';
       return;
     }
 
     button.disabled = true;
-    message.replaceChildren();
     message.classList.remove('error');
-
-    message.textContent =
-      'Sprawdzam utwór w Spotify...';
+    message.textContent = 'Sprawdzam utwór w Spotify...';
 
     try {
-      const track = await resolveSpotifyTrack(
-        candidate
-      );
+      const track = await resolveSpotifyTrack(candidate);
+      const saved = await getFavoriteState(track);
 
-      const saved = await getFavoriteState(
-        track
-      );
+      message.textContent = 'Aktualizuję bibliotekę...';
 
       await spotifyRequest(
         libraryPath(track.id),
@@ -1693,29 +1272,27 @@ function heartButton(candidate, message) {
 
       const newSaved = !saved;
 
-      favoriteStates.set(
-        track.id,
-        newSaved
-      );
+      favoriteCache.set(track.id, newSaved);
 
-      updateLiked(key, {
-        name: candidateTitle(candidate),
+      const data = liked();
+
+      data[key] = {
+        ...(data[key] || {}),
+        name: candidate.name || candidate.title,
         artist: candidate.artist,
         spotifySaved: newSaved,
         spotifyId: track.id
-      });
+      };
 
+      write('liked', data);
       setSaved(newSaved);
 
       message.textContent = newSaved
         ? 'Dodano do Polubionych Spotify.'
         : 'Usunięto z Polubionych Spotify.';
     } catch (error) {
-      showFallback(
-        message,
-        candidate,
-        error
-      );
+      message.textContent = error.message;
+      message.classList.add('error');
     } finally {
       button.disabled = false;
       updateCooldownUI();
@@ -1725,30 +1302,111 @@ function heartButton(candidate, message) {
   return button;
 }
 
+// ALBUMY
+
+function addAlbum(album) {
+  if (!album?.name || !album.artist) return;
+
+  const key = norm(album.name) + '|' + norm(album.artist);
+
+  if (albums.some(item => item.key === key)) return;
+
+  albums.push({
+    ...album,
+    key
+  });
+}
+
+function collectBackendAlbums(candidates) {
+  for (const candidate of candidates) {
+    const album = candidate.album;
+
+    if (!album || typeof album !== 'object') continue;
+
+    addAlbum({
+      name: album.name,
+      artist: album.artist || candidate.artist,
+      artwork: album.artwork || album.image || '',
+      url: album.url || ''
+    });
+  }
+}
+
+function albumSpotifyUrl(album) {
+  return 'https://open.spotify.com/search/' +
+    encodeURIComponent(
+      album.artist + ' ' + album.name
+    ) + '/albums';
+}
+
+function renderAlbums() {
+  const chosen = albums.slice(
+    albumCursor,
+    albumCursor + 3
+  );
+
+  $('albumResults').replaceChildren();
+
+  if (!chosen.length) {
+    $('moreAlbums').hidden = true;
+    return;
+  }
+
+  for (const album of chosen) {
+    const card = document.createElement('article');
+    card.className = 'album-card';
+
+    const cover = coverElement('album-cover');
+    setCover(
+      cover,
+      album.artwork,
+      'Okładka albumu ' + album.name
+    );
+
+    const title = document.createElement('div');
+    title.className = 'album-title';
+    title.textContent = album.name;
+
+    const artist = document.createElement('div');
+    artist.className = 'album-artist';
+    artist.textContent = album.artist;
+
+    const link = document.createElement('a');
+    link.className = 'album-link';
+    link.textContent = 'Znajdź w Spotify';
+    link.href = albumSpotifyUrl(album);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+
+    card.append(cover, title, artist, link);
+    $('albumResults').append(card);
+  }
+
+  albumCursor += chosen.length;
+  $('albumSection').hidden = false;
+  $('moreAlbums').hidden = albumCursor >= albums.length;
+}
+
 // KARTY UTWORÓW
 
 function makeCard(candidate, number) {
-  const key = candidateKey(candidate);
+  const key = keyOf(candidate);
 
   const article = document.createElement('article');
   article.className = 'track';
 
-  const cover = document.createElement('div');
-  cover.className =
-    'track-cover cover-placeholder';
-  cover.textContent = '♪';
+  const cover = coverElement('cover');
 
   const body = document.createElement('div');
   body.className = 'track-body';
 
   const numberElement = document.createElement('div');
   numberElement.className = 'track-number';
-  numberElement.textContent =
-    'UTWÓR ' + number;
+  numberElement.textContent = 'UTWÓR ' + number;
 
   const title = document.createElement('div');
   title.className = 'track-title';
-  title.textContent = candidateTitle(candidate);
+  title.textContent = candidate.name || candidate.title;
 
   const artist = document.createElement('p');
   artist.className = 'track-artist';
@@ -1760,51 +1418,33 @@ function makeCard(candidate, number) {
   const fit = Number(candidate.aiFit);
 
   reason.textContent =
-    candidate.aiFit != null &&
-    Number.isFinite(fit)
-      ? 'Dopasowanie AI: ' +
-        Math.round(fit) +
-        '/100' +
-        (candidate.reason
-          ? ' · ' + candidate.reason
-          : '')
-      : (
-        candidate.reason ||
-        'Rekomendacja na podstawie Last.fm'
-      );
+    candidate.aiFit != null && Number.isFinite(fit)
+      ? 'Dopasowanie AI: ' + Math.round(fit) + '/100' +
+        (candidate.reason ? ' · ' + candidate.reason : '')
+      : candidate.reason ||
+        'Podobny utwór według Last.fm';
 
   const actions = document.createElement('div');
   actions.className = 'actions';
 
-  const message = document.createElement('div');
-  message.className = 'save-message';
-  message.setAttribute('role', 'status');
-
-  const spotify = spotifyOpenButton(
-    candidate,
-    message
-  );
-
-  const heart = heartButton(
-    candidate,
-    message
-  );
+  const open = document.createElement('button');
+  open.className = 'spotify-link';
+  open.textContent = 'Otwórz w Spotify';
 
   const yes = document.createElement('button');
   yes.className = 'small';
-
-  yes.textContent =
-    liked()[key]
-      ? 'Pasuje ✓'
-      : 'Pasuje';
+  yes.textContent = liked()[key] ? 'Pasuje ✓' : 'Pasuje';
 
   yes.onclick = () => {
-    updateLiked(key, {
-      name: candidateTitle(candidate),
-      artist: candidate.artist,
-      feedback: 'yes'
-    });
+    const data = liked();
 
+    data[key] = {
+      ...(data[key] || {}),
+      name: candidate.name || candidate.title,
+      artist: candidate.artist
+    };
+
+    write('liked', data);
     yes.textContent = 'Pasuje ✓';
   };
 
@@ -1813,23 +1453,26 @@ function makeCard(candidate, number) {
   no.textContent = 'Nie pasuje';
 
   no.onclick = () => {
-    const ids = rejected();
-    ids.add(key);
+    const data = rejected();
+    data.add(key);
+    write('rejected', [...data]);
 
-    globalWrite(
-      'rejected_keys',
-      [...ids]
-    );
+    const likes = liked();
+    delete likes[key];
+    write('liked', likes);
 
     article.remove();
   };
 
-  actions.append(
-    spotify,
-    heart,
-    yes,
-    no
-  );
+  const message = document.createElement('div');
+  message.className = 'save-message';
+  message.setAttribute('role', 'status');
+
+  const heart = heartButton(candidate, message);
+
+  openSpotify(candidate, open, message);
+
+  actions.append(open, heart, yes, no);
 
   body.append(
     numberElement,
@@ -1840,33 +1483,45 @@ function makeCard(candidate, number) {
     message
   );
 
-  article.append(
-    cover,
-    body
-  );
+  article.append(cover, body);
 
-  return {
-    article,
-    cover,
-    candidate
-  };
+  enrichCard(candidate, cover, catalog => {
+    if (!catalog.album) return;
+
+    addAlbum({
+      name: catalog.album,
+      artist: catalog.artist,
+      artwork: catalog.artwork,
+      url: catalog.albumUrl
+    });
+
+    if ($('albumSection').hidden && albums.length) {
+      renderAlbums();
+    }
+  });
+
+  return article;
 }
+
+// WYNIKI
 
 function renderBatch() {
   if (!session) return;
 
   const chosen = [];
+  const rejectedKeys = rejected();
+  const exclusions = excludedArtists();
 
   while (
     chosen.length < 10 &&
     session.cursor < session.candidates.length
   ) {
-    const candidate =
-      session.candidates[session.cursor++];
+    const candidate = session.candidates[session.cursor++];
+    const key = keyOf(candidate);
 
     if (
-      rejected().has(candidateKey(candidate)) ||
-      excludedCandidate(candidate)
+      rejectedKeys.has(key) ||
+      exclusions.includes(norm(candidate.artist))
     ) continue;
 
     chosen.push(candidate);
@@ -1874,29 +1529,24 @@ function renderBatch() {
 
   $('results').replaceChildren();
 
-  const rendered = [];
+  const firstNumber = session.displayedCount + 1;
 
   for (let i = 0; i < chosen.length; i++) {
-    const candidate = chosen[i];
-
-    const card = makeCard(
-      candidate,
-      (session.batchNumber * 10) + i + 1
+    $('results').append(
+      makeCard(chosen[i], firstNumber + i)
     );
-
-    rendered.push(card);
-    $('results').append(card.article);
   }
+
+  session.displayedCount += chosen.length;
 
   if (chosen.length) {
     session.batchNumber++;
   }
 
   $('pageInfo').hidden = !chosen.length;
-
   $('pageInfo').textContent =
-    `Zestaw ${session.batchNumber} · ` +
-    `${chosen.length} utworów`;
+    'Zestaw ' + session.batchNumber +
+    ' · ' + chosen.length + ' utworów';
 
   $('loadMore').hidden =
     session.cursor >= session.candidates.length;
@@ -1904,25 +1554,17 @@ function renderBatch() {
   status(
     'searchStatus',
     chosen.length
-      ? `Znaleziono ${chosen.length} utworów. ` +
-        'Okładki są pobierane osobno.'
+      ? 'Znaleziono ' + chosen.length +
+        ' utworów. Okładki pobierane są osobno.'
       : 'Nie znaleziono kolejnych propozycji.',
     !chosen.length
   );
-
-  if (chosen.length) {
-    enrichVisibleCards(
-      rendered,
-      searchVersion
-    ).catch(console.warn);
-  }
 }
 
 async function search() {
   if (busy) return;
 
-  const description =
-    $('vibe').value.trim();
+  const description = $('vibe').value.trim();
 
   if (!description) {
     status(
@@ -1948,64 +1590,53 @@ async function search() {
   $('search').disabled = true;
 
   session = null;
-  searchVersion++;
   clearResults();
 
   status(
     'searchStatus',
-    'Last.fm szuka propozycji, ' +
-    'Gemini analizuje klimat...'
+    'Last.fm szuka propozycji, Gemini analizuje klimat...'
   );
 
   try {
-    const backend = await discover(
-      description,
-      mode()
-    );
-
-    const candidates = buildCandidates(
-      backend,
-      reference
-    );
+    const backend = await discover(description, mode());
+    const candidates = buildCandidates(backend, reference);
 
     if (!candidates.length) {
       throw Error(
-        'Nie znaleziono propozycji. ' +
-        'Spróbuj innego utworu lub opisu.'
+        'Nie znaleziono propozycji. Spróbuj innego utworu.'
       );
     }
 
     session = {
       candidates,
       cursor: 0,
-      batchNumber: 0,
-      aiUsed: !!backend.aiUsed,
-      warnings: backend.warnings || []
+      displayedCount: 0,
+      batchNumber: 0
     };
 
     $('aiStatus').hidden = false;
 
     if (backend.aiUsed) {
       $('aiStatus').textContent =
-        'Gemini aktywne — opis klimatu ' +
-        'uwzględniony w rankingu.';
+        'Gemini aktywne — opis klimatu uwzględniony w rankingu.';
     } else {
-      const warning = (
-        backend.warnings || []
-      ).find(item =>
-        /gemini|GEMINI_API_KEY|model/i.test(
-          String(item)
-        )
-      );
+      const warning = (backend.warnings || [])
+        .find(item =>
+          /gemini|GEMINI_API_KEY|model/i.test(String(item))
+        );
 
       $('aiStatus').textContent = warning
         ? 'Gemini niedostępne: ' + warning
-        : 'Wyniki z Last.fm. ' +
-          'Gemini nie oceniało tego wyszukiwania.';
+        : 'Wyniki z Last.fm. Gemini nie oceniało tego wyszukiwania.';
+    }
+
+    collectBackendAlbums(candidates);
+
+    if (albums.length) {
+      renderAlbums();
     }
 
     renderBatch();
-
   } catch (error) {
     status(
       'searchStatus',
@@ -2020,11 +1651,20 @@ async function search() {
   }
 }
 
-// URUCHOMIENIE
+// START
 
 async function init() {
   $('login').onclick = login;
   $('search').onclick = search;
+
+  $('excluded').value = read('excluded', '');
+
+  $('saveExcluded').onclick = () => {
+    write('excluded', $('excluded').value);
+    session = null;
+    clearResults();
+    status('status', 'Wykluczenia zapisane.');
+  };
 
   $('loadMore').onclick = () => {
     renderBatch();
@@ -2039,55 +1679,39 @@ async function init() {
 
   $('moreAlbums').onclick = renderAlbums;
 
-  $('saveExcluded').onclick = () => {
-    globalWrite(
-      'excluded',
-      $('excluded').value
-    );
-
-    session = null;
-    searchVersion++;
-    clearResults();
-
-    status(
-      'excludedStatus',
-      'Wykluczenia zapisane.'
-    );
-  };
-
   document.querySelectorAll(
-    'input[name=discoveryMode]'
+    'input[name="discoveryMode"]'
   ).forEach(input => {
-    input.addEventListener(
-      'change',
-      updateMode
-    );
+    input.addEventListener('change', updateMode);
   });
 
-  document.querySelectorAll(
-    '[data-example]'
-  ).forEach(button => {
-    button.onclick = () => {
-      $('vibe').value =
-        button.dataset.example;
-      $('vibe').focus();
-    };
-  });
+  document.querySelectorAll('[data-example]')
+    .forEach(button => {
+      button.onclick = () => {
+        $('vibe').value = button.dataset.example;
+        $('vibe').focus();
+      };
+    });
 
-  const params =
-    new URLSearchParams(location.search);
+  const savedMode = read('mode', 'deep');
 
-  let oauthError = '';
+  const savedInput = document.querySelector(
+    'input[name="discoveryMode"][value="' +
+    savedMode + '"]'
+  );
 
-  if (
-    params.has('code') ||
-    params.has('error')
-  ) {
-    history.replaceState(
-      {},
-      '',
-      location.pathname
-    );
+  if (savedInput) savedInput.checked = true;
+
+  $('modeDescription').textContent = ({
+    deep: 'Priorytet dla mniej oczywistych utworów o podobnym klimacie.',
+    underground: 'Większy nacisk na mniej oczywistych wykonawców.',
+    mixed: 'Najszerszy wybór podobnej muzyki.'
+  })[mode()];
+
+  const params = new URLSearchParams(location.search);
+
+  if (params.has('code') || params.has('error')) {
+    history.replaceState({}, '', location.pathname);
 
     try {
       if (params.has('error')) {
@@ -2101,81 +1725,20 @@ async function init() {
         !expected ||
         params.get('state') !== expected
       ) {
-        throw Error(
-          'Błąd weryfikacji logowania Spotify.'
-        );
+        throw Error('Błąd weryfikacji logowania Spotify.');
       }
 
-      await exchange(
-        params.get('code')
-      );
+      await exchange(params.get('code'));
     } catch (error) {
-      oauthError = error.message;
+      status('status', error.message, true);
     }
   }
 
-  // Brak automatycznego /me.
-  // Brak pobierania playlist.
-  // Brak automatycznych zapytań Spotify.
-
-  if (
-    sessionStorage.getItem('spotify_token')
-  ) {
-    try {
-      const cached = sessionStorage.getItem(
-        'taster_cached_user'
-      );
-
-      if (cached) {
-        user = JSON.parse(cached);
-      }
-    } catch {}
-  }
+  // Nie pobieramy /me ani playlist.
+  // Dzięki temu samo otwarcie strony
+  // nie powoduje żądań Spotify Web API.
 
   renderAccount();
-
-  if (oauthError) {
-    status(
-      'status',
-      oauthError,
-      true
-    );
-  }
-
-  const savedExcluded = globalRead(
-    'excluded',
-    null
-  );
-
-  $('excluded').value =
-    savedExcluded !== null
-      ? savedExcluded
-      : read('excluded', '');
-
-  const savedMode = globalRead(
-    'mode',
-    'deep'
-  );
-
-  const input = document.querySelector(
-    'input[name=discoveryMode][value="' +
-    savedMode + '"]'
-  );
-
-  if (input) {
-    input.checked = true;
-  }
-
-  $('modeDescription').textContent = ({
-    deep:
-      'Priorytet dla mniej oczywistych utworów ' +
-      'o podobnym klimacie.',
-    underground:
-      'Większy nacisk na mniej oczywistych wykonawców.',
-    mixed:
-      'Najszerszy wybór podobnej muzyki.'
-  })[mode()];
-
   updateCooldownUI();
 }
 
