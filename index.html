@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050505">
-<title>Taster 2.9</title>
+<title>Taster 3.0</title>
 <style>
 :root{color-scheme:dark;--red:#ff0000;--muted:#aaa}
 *{box-sizing:border-box}
 body{margin:0;background:#050505;color:#fff;font:15px system-ui,-apple-system,sans-serif}
-main{max-width:800px;margin:auto;padding:28px 17px 80px}
-h1{font-size:42px;letter-spacing:-2px;margin:0}
+main{max-width:830px;margin:auto;padding:28px 16px 80px}
+h1{font-size:44px;letter-spacing:-2px;margin:0}
 h1 span{color:var(--red)}
 h1 small{font-size:12px;letter-spacing:0;color:#aaa}
-h2{font-size:21px;margin:32px 0 13px}
+h2{font-size:21px;margin:30px 0 12px}
 p{line-height:1.5}
 .muted,.status,.info{color:var(--muted)}
 .status,.info{font-size:13px}
@@ -29,7 +29,7 @@ button:disabled{opacity:.5;cursor:wait}
 .full{width:100%;margin-top:12px}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 input[type=text],textarea{width:100%;background:#090909;color:white;border:1px solid #353535;border-radius:11px;padding:13px;outline:none}
-textarea{min-height:145px;resize:vertical}
+textarea{min-height:135px;resize:vertical}
 input:focus,textarea:focus{border-color:var(--red)}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .modes label{cursor:pointer}
@@ -51,7 +51,9 @@ input:focus,textarea:focus{border-color:var(--red)}
 .album{margin:0;padding:10px}
 .album-cover{width:100%;aspect-ratio:1;background:#242424;border-radius:10px;display:grid;place-items:center;color:#777;overflow:hidden}
 .album-name{font-size:13px;font-weight:700;margin-top:9px;overflow-wrap:anywhere}
-.album a{display:block;text-align:center;text-decoration:none;color:white;background:red;border-radius:8px;padding:9px 3px;margin-top:9px;font-size:12px;font-weight:700}
+.album a{display:block;text-align:center;text-decoration:none;color:white;background:#242424;border:1px solid #444;border-radius:8px;padding:9px 3px;margin-top:9px;font-size:12px;font-weight:700}
+.notice{border:1px solid #713333;background:#1c1010;border-radius:13px;padding:13px;margin-top:12px}
+.notice button{margin-top:8px}
 details{margin-top:12px;border:1px solid #333;border-radius:10px;padding:13px}
 summary{cursor:pointer}
 .example{display:block;width:100%;text-align:left;margin-top:9px;background:#202020;border-color:#444}
@@ -68,13 +70,11 @@ summary{cursor:pointer}
 </head>
 <body>
 <main>
-<h1>Taste<span>r</span> <small>2.9</small></h1>
+<h1>Taste<span>r</span> <small>3.0</small></h1>
 <p class="muted">Odkrywaj muzykę, której jeszcze nie znasz.</p>
 
 <section class="panel">
-<div id="account" class="row">
-<button id="login">Połącz Spotify</button>
-</div>
+<div id="account" class="row"></div>
 <p id="accountStatus" class="status">Odkrywanie działa bez Spotify.</p>
 <p id="limitStatus" class="status error" hidden></p>
 </section>
@@ -88,18 +88,9 @@ summary{cursor:pointer}
 <h2>Co chcesz odkrywać?</h2>
 <section class="panel">
 <div class="modes">
-<label>
-<input type="radio" name="mode" value="deep" checked>
-<span>Ukryte perełki</span>
-</label>
-<label>
-<input type="radio" name="mode" value="underground">
-<span>Underground</span>
-</label>
-<label>
-<input type="radio" name="mode" value="mixed">
-<span>Wszystko</span>
-</label>
+<label><input type="radio" name="mode" value="deep" checked><span>Ukryte perełki</span></label>
+<label><input type="radio" name="mode" value="underground"><span>Underground</span></label>
+<label><input type="radio" name="mode" value="mixed"><span>Wszystko</span></label>
 </div>
 <p id="modeText" class="status"></p>
 </section>
@@ -115,7 +106,14 @@ summary{cursor:pointer}
 
 <button id="search" class="full">Odkryj utwory</button>
 <p id="searchStatus" class="status" role="status"></p>
-<p id="aiStatus" class="status" hidden></p>
+<p id="aiStatus" class="status"></p>
+
+<section id="upgrade" class="notice" hidden>
+<strong>Gemini znalazło dodatkowe propozycje</strong>
+<p id="upgradeText" class="status"></p>
+<button id="applyUpgrade">Pokaż ulepszone wyniki</button>
+</section>
+
 <div id="results"></div>
 <p id="pageInfo" class="page" hidden></p>
 <button id="more" class="outline full" hidden>Kolejne 10 utworów</button>
@@ -127,1078 +125,781 @@ summary{cursor:pointer}
 </section>
 
 <p class="info">
-Taster 2.9 — niezależne rekomendacje Gemini i Last.fm.
-Oceny AI są szacunkowe; model nie odsłuchuje nagrań.
-Okładki: Apple Music. Bez automatycznego pobierania playlist Spotify.
+Taster 3.0 — szybkie wyniki Last.fm i niezależne rekomendacje Gemini.
+Oceny AI są szacunkowe, a nie wynikiem odsłuchu nagrań.
+Okładki pochodzą z katalogu Apple Music.
 </p>
 </main>
 
 <script>
-'use strict';
+"use strict";
 
 const $ = id => document.getElementById(id);
-const CLIENT_ID = '8dccb4e9bb33404a8363f0fe8a2f5675';
-const REDIRECT = 'https://vibefinder-ecru.vercel.app/';
-const STORE = 'taster29_';
-const COOLDOWN = 'taster_spotify_cooldown_v25';
+const CLIENT_ID = "8dccb4e9bb33404a8363f0fe8a2f5675";
+const REDIRECT = "https://vibefinder-ecru.vercel.app/";
+const STORE = "taster30_";
+const COOLDOWN = "taster_spotify_cooldown_v25";
 
-const norm = x => String(x || '')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase()
-  .replace(/ł/g, 'l')
-  .replace(/[^a-z0-9]+/g, ' ')
-  .trim();
+const norm = s => String(s || "").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
 
-const key = t =>
-  norm(t.artist) + '|' + norm(t.name || t.title);
+const key = t => norm(t.artist) + "|" + norm(t.name || t.title);
 
-const read = (k, d) => {
-  try {
-    return JSON.parse(localStorage.getItem(STORE + k)) ?? d;
-  } catch {
-    return d;
-  }
-};
+function read(k, fallback) {
+  try { return JSON.parse(localStorage.getItem(STORE + k)) ?? fallback; }
+  catch { return fallback; }
+}
+function write(k, value) {
+  try { localStorage.setItem(STORE + k, JSON.stringify(value)); }
+  catch {}
+}
 
-const write = (k, v) => {
-  try {
-    localStorage.setItem(STORE + k, JSON.stringify(v));
-  } catch {}
-};
-
-const token = () => sessionStorage.getItem('spotify_token');
-
-let session = null;
-let busy = false;
-let albums = [];
+let state = null;
+let generation = 0;
+let pendingAI = null;
+let albumList = [];
 let albumCursor = 0;
+let searching = false;
 
 const appleCache = new Map();
 const spotifyCache = new Map();
 const favoriteCache = new Map();
 
-function setStatus(id, s, error = false) {
-  $(id).textContent = s;
-  $(id).classList.toggle('error', error);
+function status(id, message, error = false) {
+  $(id).textContent = message;
+  $(id).classList.toggle("error", error);
 }
 
-function selectedMode() {
-  return document.querySelector(
-    'input[name="mode"]:checked'
-  )?.value || 'deep';
+function mode() {
+  return document.querySelector('input[name="mode"]:checked')?.value || "deep";
 }
 
-function refreshMode() {
-  const descriptions = {
-    deep: 'Priorytet: mniej oczywiste utwory o podobnym klimacie.',
-    underground: 'Priorytet: mniej znani wykonawcy.',
-    mixed: 'Szeroki wybór muzyki.'
-  };
-
-  $('modeText').textContent = descriptions[selectedMode()];
-  write('mode', selectedMode());
-  session = null;
-  clearResults();
+function excluded() {
+  return $("excluded").value.split(",").map(norm).filter(Boolean);
 }
 
-function clearResults() {
-  $('results').replaceChildren();
-  $('more').hidden = true;
-  $('pageInfo').hidden = true;
-  $('aiStatus').hidden = true;
-
-  albums = [];
-  albumCursor = 0;
-
-  $('albumResults').replaceChildren();
-  $('albumSection').hidden = true;
-  $('moreAlbums').hidden = true;
-}
-
-function exclusions() {
-  return $('excluded').value
-    .split(',')
-    .map(norm)
-    .filter(Boolean);
-}
-
-function rejects() {
-  return new Set(read('rejected', []));
+function rejected() {
+  return new Set(read("rejected", []));
 }
 
 function likes() {
-  return read('liked', {});
+  return read("liked", {});
 }
 
-// SPOTIFY RATE LIMIT
+function clearUI() {
+  $("results").replaceChildren();
+  $("pageInfo").hidden = true;
+  $("more").hidden = true;
+  $("upgrade").hidden = true;
+  $("albumSection").hidden = true;
+  $("albumResults").replaceChildren();
+  albumList = [];
+  albumCursor = 0;
+}
+
+function setModeText() {
+  $("modeText").textContent = ({
+    deep: "Mniej oczywiste utwory o podobnym klimacie.",
+    underground: "Mniej znani wykonawcy.",
+    mixed: "Szeroki wybór muzyki."
+  })[mode()];
+}
+
+function newSearchSettings() {
+  generation++;
+  state = null;
+  pendingAI = null;
+  clearUI();
+  setModeText();
+  write("mode", mode());
+}
+
+// SPOTIFY
+
+const token = () => sessionStorage.getItem("spotify_token");
 
 function cooldown() {
-  try {
-    return Math.max(
-      0,
-      Number(localStorage.getItem(COOLDOWN) || 0) - Date.now()
-    );
-  } catch {
-    return 0;
-  }
+  return Math.max(0, Number(localStorage.getItem(COOLDOWN) || 0) - Date.now());
 }
 
-function limitUI() {
-  const ms = cooldown();
-
-  $('limitStatus').hidden = !ms;
-
-  $('limitStatus').textContent = ms
-    ? 'Spotify 429: spróbuj za około ' +
-      Math.ceil(ms / 60000) +
-      ' min. Odkrywanie nadal działa.'
-    : '';
+function showCooldown() {
+  const wait = cooldown();
+  $("limitStatus").hidden = !wait;
+  $("limitStatus").textContent = wait
+    ? `Spotify ograniczyło zapytania. Spróbuj za około ${Math.ceil(wait / 60000)} min.`
+    : "";
 }
 
 async function spotify(path, options = {}) {
-  if (cooldown()) {
-    limitUI();
-    throw Error('Spotify ograniczyło zapytania (429).');
-  }
+  if (!token()) throw Error("Połącz Spotify.");
+  if (cooldown()) throw Error("Spotify 429 — obowiązuje przerwa.");
 
-  if (!token()) {
-    throw Error('Połącz Spotify.');
-  }
-
-  const r = await fetch(
-    'https://api.spotify.com/v1' + path,
-    {
-      ...options,
-      headers: {
-        Authorization: 'Bearer ' + token(),
-        ...(options.headers || {})
-      }
+  const response = await fetch("https://api.spotify.com/v1" + path, {
+    ...options,
+    headers: {
+      Authorization: "Bearer " + token(),
+      ...(options.headers || {})
     }
-  );
+  });
 
-  if (r.status === 429) {
-    const h = r.headers.get('Retry-After');
-    const n = Number(h);
-
-    const wait = Number.isFinite(n) && h !== null
-      ? Math.max(1000, n * 1000)
-      : 60000;
-
-    localStorage.setItem(
-      COOLDOWN,
-      String(Date.now() + wait)
-    );
-
-    limitUI();
-    throw Error('Spotify ograniczyło zapytania (429).');
+  if (response.status === 429) {
+    const retry = Number(response.headers.get("Retry-After"));
+    const wait = Number.isFinite(retry) && retry >= 0
+      ? Math.max(1000, retry * 1000) : 60000;
+    localStorage.setItem(COOLDOWN, String(Date.now() + wait));
+    showCooldown();
+    throw Error("Spotify 429 — przekroczono limit zapytań.");
   }
 
-  if (!r.ok) {
-    let d = {};
-
-    try {
-      d = await r.json();
-    } catch {}
-
-    throw Error(
-      'Spotify ' + r.status + ': ' +
-      (d.error?.message || 'błąd API')
-    );
+  if (!response.ok) {
+    throw Error("Spotify HTTP " + response.status);
   }
 
-  if (r.status === 204) return null;
-
-  const ct = r.headers.get('content-type') || '';
-
-  return ct.includes('json') ? r.json() : null;
+  if (response.status === 204) return null;
+  return response.json();
 }
 
-// LOGOWANIE SPOTIFY
-
-function random(n) {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(n)),
-    x => x.toString(16).padStart(2, '0')
-  ).join('');
+function randomHex(size) {
+  return [...crypto.getRandomValues(new Uint8Array(size))]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
 async function login() {
-  const verifier = random(32);
-  const state = random(16);
-
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(verifier)
+  const verifier = randomHex(32);
+  const stateValue = randomHex(16);
+  const digest = await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(verifier)
   );
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-  const challenge = btoa(
-    String.fromCharCode(...new Uint8Array(hash))
-  )
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  sessionStorage.setItem("pkce_verifier", verifier);
+  sessionStorage.setItem("oauth_state", stateValue);
 
-  sessionStorage.setItem('pkce_verifier', verifier);
-  sessionStorage.setItem('oauth_state', state);
-
-  location.href =
-    'https://accounts.spotify.com/authorize?' +
+  location.href = "https://accounts.spotify.com/authorize?" +
     new URLSearchParams({
       client_id: CLIENT_ID,
-      response_type: 'code',
+      response_type: "code",
       redirect_uri: REDIRECT,
-      scope: 'user-library-read user-library-modify',
-      code_challenge_method: 'S256',
+      scope: "user-library-read user-library-modify",
+      code_challenge_method: "S256",
       code_challenge: challenge,
-      state
+      state: stateValue
     });
 }
 
 async function exchange(code) {
-  const verifier = sessionStorage.getItem('pkce_verifier');
+  const verifier = sessionStorage.getItem("pkce_verifier");
+  if (!verifier) throw Error("Brak danych logowania PKCE");
 
-  if (!verifier) {
-    throw Error('Brak danych PKCE');
+  const response = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: new URLSearchParams({
+      client_id: CLIENT_ID,
+      grant_type: "authorization_code",
+      code, redirect_uri: REDIRECT,
+      code_verifier: verifier
+    })
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error_description || data.error);
+  sessionStorage.setItem("spotify_token", data.access_token);
+  sessionStorage.removeItem("pkce_verifier");
+  sessionStorage.removeItem("oauth_state");
+}
+
+function accountUI() {
+  $("account").replaceChildren();
+
+  const button = document.createElement("button");
+  if (token()) {
+    const label = document.createElement("strong");
+    label.textContent = "Spotify połączone";
+    button.textContent = "Rozłącz";
+    button.className = "small secondary";
+    button.onclick = () => {
+      sessionStorage.removeItem("spotify_token");
+      accountUI();
+    };
+    $("account").append(label, button);
+    status("accountStatus", "Spotify jest używane dopiero po kliknięciu przycisku utworu.");
+  } else {
+    button.textContent = "Połącz Spotify";
+    button.onclick = login;
+    $("account").append(button);
+    status("accountStatus", "Odkrywanie działa bez Spotify.");
   }
-
-  const r = await fetch(
-    'https://accounts.spotify.com/api/token',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        client_id: CLIENT_ID,
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: REDIRECT,
-        code_verifier: verifier
-      })
-    }
-  );
-
-  const d = await r.json();
-
-  if (!r.ok) {
-    throw Error(
-      d.error_description ||
-      d.error ||
-      'Błąd logowania'
-    );
-  }
-
-  sessionStorage.setItem('spotify_token', d.access_token);
-  sessionStorage.setItem('spotify_scopes', d.scope || '');
-  sessionStorage.removeItem('pkce_verifier');
-  sessionStorage.removeItem('oauth_state');
 }
 
-function renderAccount() {
-  const box = $('account');
-  box.replaceChildren();
+// OKŁADKI
 
-  if (!token()) {
-    const b = document.createElement('button');
-    b.textContent = 'Połącz Spotify';
-    b.onclick = login;
-    box.append(b);
-
-    setStatus(
-      'accountStatus',
-      'Odkrywanie działa bez Spotify. Połącz konto, aby polubić utwory.'
-    );
-    return;
-  }
-
-  const t = document.createElement('strong');
-  t.textContent = 'Spotify połączone';
-
-  const b = document.createElement('button');
-  b.className = 'small secondary';
-  b.textContent = 'Rozłącz';
-
-  b.onclick = () => {
-    sessionStorage.removeItem('spotify_token');
-    sessionStorage.removeItem('spotify_scopes');
-    renderAccount();
-  };
-
-  box.append(t, b);
-
-  setStatus(
-    'accountStatus',
-    'Konto połączone. Nie pobieramy playlist ani biblioteki automatycznie.'
-  );
+function artworkURL(url) {
+  return String(url || "").replace(/100x100bb\.(jpg|png)/i, "600x600bb.$1");
 }
 
-// OKŁADKI APPLE MUSIC
-
-function appleArtwork(url) {
-  return String(url || '')
-    .replace(
-      /100x100bb\.(jpg|png)/i,
-      '600x600bb.$1'
-    );
+function stripVersion(s) {
+  return norm(String(s || "")
+    .replace(/\((?:feat|ft|featuring|remaster|remastered|explicit|clean)[^)]*\)/ig, "")
+    .replace(/\[(?:feat|ft|featuring|remaster|remastered|explicit|clean)[^\]]*\]/ig, ""));
 }
 
-function matches(t, x) {
-  const a = norm(t.artist);
-  const b = norm(x.artistName);
-  const name = norm(t.name || t.title);
-  const title = norm(x.trackName);
+function matchingScore(t, x) {
+  const artist = norm(t.artist);
+  const candidateArtist = norm(x.artistName);
+  const title = stripVersion(t.name);
+  const candidateTitle = stripVersion(x.trackName);
 
-  return (
-    a === b ||
-    b.split(' feat ')[0] === a
-  ) && (
-    name === title ||
-    title.startsWith(name + ' ') ||
-    name.startsWith(title + ' ')
-  );
+  const artistOK = artist === candidateArtist ||
+    candidateArtist.startsWith(artist + " ") ||
+    artist.startsWith(candidateArtist + " ");
+
+  if (!artistOK) return -1;
+  if (title === candidateTitle) return 100;
+  if (candidateTitle.startsWith(title + " ")) return 85;
+  if (title.startsWith(candidateTitle + " ")) return 75;
+  return -1;
 }
 
-async function apple(t) {
+async function appleSearch(t) {
   const k = key(t);
-
-  if (appleCache.has(k)) {
-    return appleCache.get(k);
-  }
+  if (appleCache.has(k)) return appleCache.get(k);
 
   const task = (async () => {
-    try {
-      const q = new URLSearchParams({
-        term: t.artist + ' ' + (t.name || t.title),
-        media: 'music',
-        entity: 'song',
-        limit: '25',
-        country: 'US'
-      });
+    const queries = [
+      `${t.artist} ${t.name}`,
+      `${t.name} ${t.artist}`,
+      t.name
+    ];
 
-      const r = await fetch(
-        'https://itunes.apple.com/search?' + q
-      );
+    for (const term of queries) {
+      try {
+        const params = new URLSearchParams({
+          term, media: "music", entity: "song",
+          country: "US", limit: "50"
+        });
+        const response = await fetch(
+          "https://itunes.apple.com/search?" + params
+        );
+        if (!response.ok) continue;
 
-      if (!r.ok) return null;
+        const data = await response.json();
+        const ranked = (data.results || [])
+          .map(x => ({x, score: matchingScore(t, x)}))
+          .filter(x => x.score >= 75)
+          .sort((a, b) => b.score - a.score);
 
-      const d = await r.json();
-
-      const x = (d.results || [])
-        .find(x => matches(t, x));
-
-      return x
-        ? {
-            cover: appleArtwork(x.artworkUrl100),
-            album: x.collectionName || '',
-            artist: x.artistName,
-            albumUrl: x.collectionViewUrl || ''
-          }
-        : null;
-    } catch {
-      return null;
+        if (ranked.length) {
+          const x = ranked[0].x;
+          return {
+            artwork: x.artworkUrl100 || "",
+            album: x.collectionName || "",
+            artist: x.artistName || t.artist,
+            albumUrl: x.collectionViewUrl || ""
+          };
+        }
+      } catch {}
     }
+    return null;
   })();
 
   appleCache.set(k, task);
   return task;
 }
 
-function cover(url, cls = 'cover') {
-  const box = document.createElement('div');
-  box.className = cls;
-  box.textContent = '♪';
-
-  if (url) {
-    const img = document.createElement('img');
-    img.src = appleArtwork(url);
-    img.alt = 'Okładka';
-    img.loading = 'lazy';
-
-    img.onerror = () => {
-      box.textContent = '♪';
-    };
-
-    box.replaceChildren(img);
-  }
-
+function cover(url, className = "cover") {
+  const box = document.createElement("div");
+  box.className = className;
+  box.textContent = "♪";
+  if (url) setCover(box, url);
   return box;
+}
+
+function setCover(box, url) {
+  if (!url) return;
+  const original = String(url);
+  const upgraded = artworkURL(original);
+  const image = document.createElement("img");
+  image.alt = "Okładka albumu";
+  image.loading = "lazy";
+  let fallback = false;
+
+  image.onerror = () => {
+    if (!fallback && upgraded !== original) {
+      fallback = true;
+      image.src = original;
+    } else {
+      box.textContent = "♪";
+    }
+  };
+  image.src = upgraded;
+  box.replaceChildren(image);
 }
 
 // ALBUMY
 
 function addAlbum(a) {
-  if (!a?.name || !a.artist) return;
-
-  const k = norm(a.name) + '|' + norm(a.artist);
-
-  if (albums.some(x => x.key === k)) return;
-
-  albums.push({ ...a, key: k });
-
-  if ($('albumSection').hidden) {
-    renderAlbums();
-  }
+  if (!a?.name || !a?.artist) return;
+  const k = norm(a.artist) + "|" + norm(a.name);
+  if (albumList.some(x => x.key === k)) return;
+  albumList.push({...a, key: k});
+  if ($("albumSection").hidden) showAlbums();
 }
 
-function renderAlbums() {
-  const list = albums.slice(
-    albumCursor,
-    albumCursor + 3
-  );
+function showAlbums() {
+  const items = albumList.slice(albumCursor, albumCursor + 3);
+  if (!items.length) return;
+  $("albumResults").replaceChildren();
 
-  $('albumResults').replaceChildren();
-
-  if (!list.length) {
-    $('moreAlbums').hidden = true;
-    return;
-  }
-
-  for (const a of list) {
-    const card = document.createElement('div');
-    card.className = 'album';
-
-    const art = cover(
-      a.artwork,
-      'album-cover'
-    );
-
-    const name = document.createElement('div');
-    name.className = 'album-name';
+  for (const a of items) {
+    const card = document.createElement("div");
+    card.className = "album";
+    const art = cover(a.artwork, "album-cover");
+    const name = document.createElement("div");
+    name.className = "album-name";
     name.textContent = a.name;
-
-    const artist = document.createElement('p');
-    artist.className = 'artist';
+    const artist = document.createElement("p");
+    artist.className = "artist";
     artist.textContent = a.artist;
-
-    const link = document.createElement('a');
-
-    link.href =
-      'https://open.spotify.com/search/' +
-      encodeURIComponent(a.artist + ' ' + a.name) +
-      '/albums';
-
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'Znajdź album';
-
+    const link = document.createElement("a");
+    link.href = "https://open.spotify.com/search/" +
+      encodeURIComponent(a.artist + " " + a.name);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Znajdź album";
     card.append(art, name, artist, link);
-    $('albumResults').append(card);
+    $("albumResults").append(card);
   }
 
-  albumCursor += list.length;
-
-  $('albumSection').hidden = false;
-  $('moreAlbums').hidden =
-    albumCursor >= albums.length;
+  albumCursor += items.length;
+  $("albumSection").hidden = false;
+  $("moreAlbums").hidden = albumCursor >= albumList.length;
 }
 
-// SPOTIFY: WYSZUKIWANIE TYLKO NA ŻĄDANIE
+// SPOTIFY: TYLKO NA KLIKNIĘCIE
 
-function spotifySearchUrl(t) {
-  return (
-    'https://open.spotify.com/search/' +
-    encodeURIComponent(t.artist + ' ' + t.name)
-  );
+function spotifySearchURL(t) {
+  return "https://open.spotify.com/search/" +
+    encodeURIComponent(t.artist + " " + t.name);
 }
 
 async function resolveSpotify(t) {
   const k = key(t);
+  if (spotifyCache.has(k)) return spotifyCache.get(k);
 
-  if (spotifyCache.has(k)) {
-    return spotifyCache.get(k);
-  }
+  const q = `track:"${t.name.replace(/"/g, "")}" artist:"${t.artist.replace(/"/g, "")}"`;
+  const data = await spotify("/search?" + new URLSearchParams({
+    q, type: "track", limit: "10"
+  }));
 
-  const q =
-    'track:"' +
-    t.name.replace(/"/g, '') +
-    '" artist:"' +
-    t.artist.replace(/"/g, '') +
-    '"';
-
-  const d = await spotify(
-    '/search?' +
-    new URLSearchParams({
-      q,
-      type: 'track',
-      limit: '10'
-    })
+  const match = (data.tracks?.items || []).find(x =>
+    norm(x.name) === norm(t.name) &&
+    x.artists?.some(a => norm(a.name) === norm(t.artist))
   );
 
-  const match = (d.tracks?.items || [])
-    .find(
-      x =>
-        norm(x.name) === norm(t.name) &&
-        x.artists?.some(
-          a => norm(a.name) === norm(t.artist)
-        )
-    );
-
-  if (!match) {
-    throw Error(
-      'Nie znaleziono dokładnego utworu w Spotify.'
-    );
-  }
-
+  if (!match) throw Error("Nie znaleziono dokładnego utworu w Spotify.");
   spotifyCache.set(k, match);
   return match;
 }
 
-function libraryPath(id) {
-  return (
-    '/me/library?' +
-    new URLSearchParams({
-      uris: 'spotify:track:' + id
-    })
-  );
+// ŁĄCZENIE WYNIKÓW
+
+function merge(quick, ai) {
+  const map = new Map();
+
+  for (const t of [...quick, ...ai]) {
+    const k = key(t);
+    if (!map.has(k)) map.set(k, {...t});
+    else {
+      const old = map.get(k);
+      old.sources = [...new Set([...old.sources, ...t.sources])];
+      old.score = Math.max(old.score || 0, t.score || 0);
+      if (t.aiFit != null) old.aiFit = t.aiFit;
+      if (t.album && !old.album) old.album = t.album;
+    }
+  }
+
+  const list = [...map.values()];
+  for (const t of list) {
+    // Dwie różne skale: ocena Gemini i sygnał Last.fm.
+    // Wynik końcowy to heurystyka sortowania, nie % podobieństwa.
+    t.rank = t.aiFit != null
+      ? t.aiFit
+      : (t.rank ?? t.score ?? 0) * .82;
+
+    if (t.sources.length > 1) t.rank += 5;
+  }
+  return list.sort((a, b) => b.rank - a.rank);
 }
 
-function containsPath(id) {
-  return (
-    '/me/library/contains?' +
-    new URLSearchParams({
-      uris: 'spotify:track:' + id
-    })
-  );
+function visibleTracks(tracks) {
+  const ex = excluded();
+  const re = rejected();
+  const seen = new Set();
+  return tracks.filter(t => {
+    const k = key(t);
+    if (!t.artist || !t.name || seen.has(k) ||
+        ex.includes(norm(t.artist)) || re.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
-// KARTY UTWORÓW
+// KARTA UTWORU
 
-function card(t, n) {
+function createCard(t, index) {
   const k = key(t);
+  const article = document.createElement("article");
+  article.className = "track";
 
-  const article = document.createElement('article');
-  article.className = 'track';
+  const art = cover(t.album?.artwork);
+  const body = document.createElement("div");
+  body.className = "body";
 
-  const artwork = cover(t.album?.artwork);
+  const title = document.createElement("div");
+  title.className = "track-title";
+  title.textContent = `${index}. ${t.name}`;
 
-  const body = document.createElement('div');
-  body.className = 'body';
-
-  const title = document.createElement('div');
-  title.className = 'track-title';
-  title.textContent = n + '. ' + t.name;
-
-  const artist = document.createElement('p');
-  artist.className = 'artist';
+  const artist = document.createElement("p");
+  artist.className = "artist";
   artist.textContent = t.artist;
 
-  const reason = document.createElement('p');
-  reason.className = 'reason';
+  const score = document.createElement("p");
+  score.className = "reason";
+  score.textContent = t.aiFit != null
+    ? `Ocena Gemini: ${t.aiFit}/100 · ${t.sources.join(" + ")}`
+    : `Podobieństwo Last.fm: ${Math.round(t.score || 0)}/100 · bez oceny AI`;
 
-  reason.textContent = t.aiFit != null
-    ? 'Dopasowanie AI: ' +
-      t.aiFit +
-      '/100 · Źródło: ' +
-      t.sources.join(' + ')
-    : 'Bez oceny AI · Źródło: ' +
-      t.sources.join(' + ');
+  const actions = document.createElement("div");
+  actions.className = "actions";
 
-  const actions = document.createElement('div');
-  actions.className = 'actions';
+  const message = document.createElement("p");
+  message.className = "status";
+  message.setAttribute("role", "status");
 
-  const msg = document.createElement('p');
-  msg.className = 'status';
-  msg.setAttribute('role', 'status');
-
-  // Otwórz Spotify
-
-  const open = document.createElement('button');
-  open.className = 'secondary';
-  open.textContent = 'Otwórz Spotify';
-
+  const open = document.createElement("button");
+  open.className = "secondary";
+  open.textContent = "Otwórz Spotify";
   open.onclick = async () => {
-    const tab = window.open(
-      'about:blank',
-      '_blank'
-    );
-
+    // Karta może otworzyć się nawet bez logowania do Spotify.
+    const tab = window.open("about:blank", "_blank");
     open.disabled = true;
-
     try {
-      const x = await resolveSpotify(t);
-
-      const url =
-        x.external_urls?.spotify ||
-        'https://open.spotify.com/track/' + x.id;
-
-      if (tab) {
-        tab.location.replace(url);
-      } else {
-        location.href = url;
-      }
-
-      msg.textContent = '';
-    } catch (e) {
-      if (tab) {
-        tab.location.replace(
-          spotifySearchUrl(t)
-        );
-      }
-
-      msg.textContent =
-        'Nie udało się otworzyć bezpośrednio: ' +
-        e.message +
-        ' Otwarto wyszukiwanie.';
+      const found = await resolveSpotify(t);
+      const url = found.external_urls?.spotify ||
+        "https://open.spotify.com/track/" + found.id;
+      if (tab) tab.location.replace(url);
+      else location.href = url;
+    } catch {
+      if (tab) tab.location.replace(spotifySearchURL(t));
+      else location.href = spotifySearchURL(t);
+      message.textContent = "Otwarto wyszukiwanie Spotify zamiast bezpośredniego utworu.";
     } finally {
       open.disabled = false;
-      limitUI();
+      showCooldown();
     }
   };
 
-  // Serduszko Spotify
-
-  const heart = document.createElement('button');
-  heart.className = 'secondary';
-
-  const paint = s => {
-    heart.textContent = s
-      ? '♥ Polubiono'
-      : '♡ Polub';
-
-    heart.classList.toggle('saved', s);
-  };
-
-  paint(!!likes()[k]?.spotifySaved);
+  const heart = document.createElement("button");
+  heart.className = "secondary";
+  function paintHeart(saved) {
+    heart.textContent = saved ? "♥ Polubiono" : "♡ Polub";
+    heart.classList.toggle("saved", saved);
+  }
+  paintHeart(!!likes()[k]?.spotifySaved);
 
   heart.onclick = async () => {
     if (!token()) {
-      msg.textContent =
-        'Najpierw połącz Spotify.';
+      message.textContent = "Najpierw połącz Spotify.";
       return;
     }
-
     heart.disabled = true;
-
     try {
-      msg.textContent = 'Sprawdzam utwór...';
-
-      const x = await resolveSpotify(t);
-
-      let saved = favoriteCache.get(x.id);
-
+      const found = await resolveSpotify(t);
+      let saved = favoriteCache.get(found.id);
       if (saved === undefined) {
-        const d = await spotify(
-          containsPath(x.id)
-        );
-
-        saved = !!d?.[0];
+        const response = await spotify("/me/library/contains?" +
+          new URLSearchParams({uris: "spotify:track:" + found.id}));
+        saved = !!response?.[0];
       }
 
-      await spotify(
-        libraryPath(x.id),
-        {
-          method: saved ? 'DELETE' : 'PUT'
-        }
-      );
+      await spotify("/me/library?" +
+        new URLSearchParams({uris: "spotify:track:" + found.id}), {
+          method: saved ? "DELETE" : "PUT"
+        });
 
-      favoriteCache.set(
-        x.id,
-        !saved
-      );
-
-      const l = likes();
-
-      l[k] = {
-        ...(l[k] || {}),
-        spotifySaved: !saved,
-        spotifyId: x.id
-      };
-
-      write('liked', l);
-      paint(!saved);
-
-      msg.textContent = !saved
-        ? 'Dodano do Polubionych.'
-        : 'Usunięto z Polubionych.';
-    } catch (e) {
-      msg.textContent = e.message;
-      msg.classList.add('error');
+      favoriteCache.set(found.id, !saved);
+      const all = likes();
+      all[k] = {...(all[k] || {}), spotifySaved: !saved};
+      write("liked", all);
+      paintHeart(!saved);
+      message.textContent = !saved
+        ? "Dodano do Polubionych."
+        : "Usunięto z Polubionych.";
+    } catch (error) {
+      message.textContent = error.message;
+      message.classList.add("error");
     } finally {
       heart.disabled = false;
-      limitUI();
+      showCooldown();
     }
   };
 
-  // Pasuje
-
-  const yes = document.createElement('button');
-  yes.className = 'small';
-
-  yes.textContent = likes()[k]
-    ? 'Pasuje ✓'
-    : 'Pasuje';
-
+  const yes = document.createElement("button");
+  yes.className = "small";
+  yes.textContent = likes()[k] ? "Pasuje ✓" : "Pasuje";
   yes.onclick = () => {
-    const l = likes();
-
-    l[k] = {
-      ...(l[k] || {}),
-      name: t.name,
-      artist: t.artist
-    };
-
-    write('liked', l);
-    yes.textContent = 'Pasuje ✓';
+    const all = likes();
+    all[k] = {...(all[k] || {}), artist: t.artist, name: t.name};
+    write("liked", all);
+    yes.textContent = "Pasuje ✓";
   };
 
-  // Nie pasuje
-
-  const no = document.createElement('button');
-  no.className = 'small secondary';
-  no.textContent = 'Nie pasuje';
-
+  const no = document.createElement("button");
+  no.className = "small secondary";
+  no.textContent = "Nie pasuje";
   no.onclick = () => {
-    const r = rejects();
-    r.add(k);
-
-    write('rejected', [...r]);
+    const all = rejected();
+    all.add(k);
+    write("rejected", [...all]);
     article.remove();
   };
 
   actions.append(open, heart, yes, no);
+  body.append(title, artist, score, actions, message);
+  article.append(art, body);
 
-  body.append(
-    title,
-    artist,
-    reason,
-    actions,
-    msg
-  );
+  const activeGeneration = generation;
+  appleSearch(t).then(a => {
+    if (activeGeneration !== generation || !article.isConnected || !a)
+      return;
 
-  article.append(artwork, body);
-
-  // Okładki pobieramy bez Spotify API.
-
-  apple(t).then(a => {
-    if (!a || !article.isConnected) return;
-
-    if (a.cover) {
-      const img = document.createElement('img');
-      img.src = a.cover;
-      img.alt = 'Okładka';
-      img.loading = 'lazy';
-
-      img.onerror = () => {
-        artwork.textContent = '♪';
-      };
-
-      artwork.replaceChildren(img);
-    }
-
-    if (a.album) {
-      addAlbum({
-        name: a.album,
-        artist: a.artist,
-        artwork: a.cover,
-        url: a.albumUrl
-      });
-    }
+    if (a.artwork) setCover(art, a.artwork);
+    if (a.album) addAlbum({
+      name: a.album, artist: a.artist,
+      artwork: a.artwork, url: a.albumUrl
+    });
   });
 
   return article;
 }
 
-// KOLEJNE 10 UTWORÓW
+// STRONICOWANIE
 
-function batch() {
-  if (!session) return;
+function showPage() {
+  if (!state) return;
 
-  const chosen = [];
-  const ex = exclusions();
-  const re = rejects();
+  const all = visibleTracks(state.tracks);
+  const start = state.page * 10;
+  const items = all.slice(start, start + 10);
 
-  while (
-    chosen.length < 10 &&
-    session.cursor < session.tracks.length
-  ) {
-    const t = session.tracks[
-      session.cursor++
-    ];
-
-    if (
-      re.has(key(t)) ||
-      ex.includes(norm(t.artist))
-    ) continue;
-
-    chosen.push(t);
-  }
-
-  $('results').replaceChildren();
-
-  for (const t of chosen) {
-    session.shown++;
-    $('results').append(
-      card(t, session.shown)
-    );
-  }
-
-  session.page++;
-
-  $('pageInfo').hidden = !chosen.length;
-
-  $('pageInfo').textContent =
-    'Zestaw ' +
-    session.page +
-    ' · ' +
-    chosen.length +
-    ' utworów · ' +
-    session.tracks.length +
-    ' propozycji łącznie';
-
-  $('more').hidden =
-    session.cursor >= session.tracks.length;
-
-  setStatus(
-    'searchStatus',
-    chosen.length
-      ? 'Oto kolejne propozycje, od najlepiej dopasowanych.'
-      : 'Nie ma już kolejnych propozycji.',
-    !chosen.length
+  $("results").replaceChildren();
+  items.forEach((t, i) =>
+    $("results").append(createCard(t, start + i + 1))
   );
+
+  $("pageInfo").hidden = !items.length;
+  $("pageInfo").textContent =
+    `Strona ${state.page + 1} · ${all.length} utworów`;
+
+  $("more").hidden = start + 10 >= all.length;
 }
 
-// WYSZUKIWANIE
+function applyUpgrade() {
+  if (!state || !pendingAI) return;
+  state.tracks = merge(state.quick, pendingAI);
+  state.page = 0;
+  $("upgrade").hidden = true;
+  pendingAI = null;
+  showPage();
+  status("searchStatus", "Ulepszone wyniki Gemini + Last.fm.");
+}
 
-async function search() {
-  if (busy) return;
+// DWA NIEZALEŻNE WYSZUKIWANIA
 
-  const q = $('vibe').value.trim();
-
-  if (
-    !/^.+?\s+[-–—]\s*.+/m.test(
-      q.split('\n')[0] || ''
-    )
-  ) {
-    setStatus(
-      'searchStatus',
-      'Pierwsza linia musi mieć format: Wykonawca - Tytuł.',
-      true
+async function fetchPhase(q, selectedMode, phase, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const response = await fetch(
+      "/api/discover?" + new URLSearchParams({
+        q, mode: selectedMode, phase
+      }),
+      {signal: controller.signal, cache: "no-store"}
     );
+    const data = await response.json();
+    if (!response.ok || data.status !== "ok")
+      throw Error(data.error || `Backend HTTP ${response.status}`);
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function discover() {
+  if (searching) return;
+
+  const q = $("vibe").value.trim();
+  if (!/^.+?\s+[-–—]\s+.+/.test(q.split("\n")[0] || "")) {
+    status("searchStatus", "Pierwsza linia: Wykonawca - Tytuł", true);
     return;
   }
 
-  busy = true;
-  $('search').disabled = true;
-  clearResults();
+  searching = true;
+  $("search").disabled = true;
+  newSearchSettings();
 
-  setStatus(
-    'searchStatus',
-    'Last.fm i Gemini szukają niezależnie. Może to potrwać do około minuty...'
-  );
+  const current = generation;
+  const selectedMode = mode();
 
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    65000
-  );
+  status("searchStatus", "Pobieram pierwsze propozycje z Last.fm...");
+  status("aiStatus", "Gemini szuka niezależnie w tle...");
 
-  try {
-    const r = await fetch(
-      '/api/discover?' +
-      new URLSearchParams({
-        q,
-        mode: selectedMode()
-      }),
-      {
-        signal: controller.signal,
-        cache: 'no-store'
-      }
+  // AI startuje natychmiast, nie czeka na Last.fm.
+  const aiPromise = fetchPhase(q, selectedMode, "ai", 23000);
+
+  // Wyniki AI przechowujemy, nawet jeśli dotrą przed Last.fm.
+  aiPromise.then(data => {
+    if (current !== generation) return;
+    if (!data.tracks?.length) {
+      status("aiStatus", "Gemini odpowiedziało, ale nie udało się potwierdzić utworów.");
+      return;
+    }
+
+    pendingAI = data.tracks;
+    status("aiStatus",
+      `Gemini: ${data.geminiFound} propozycji, ${data.geminiVerified} potwierdzonych. Model: ${data.model}.`
     );
 
-    const d = await r.json();
-
-    if (!r.ok || d.status !== 'ok') {
-      throw Error(
-        d.error || 'Backend ' + r.status
-      );
+    if (state) {
+      $("upgrade").hidden = false;
+      $("upgradeText").textContent =
+        `Znaleziono ${pendingAI.length} propozycji AI. Możesz połączyć je z Last.fm i posortować wyniki od nowa.`;
     }
+  }).catch(error => {
+    if (current !== generation) return;
+    status("aiStatus",
+      "Gemini nie ukończyło wyszukiwania: " + error.message +
+      ". Wyniki Last.fm pozostają dostępne.",
+      true
+    );
+  });
 
-    const ex = exclusions();
-    const re = rejects();
-    const seen = new Set();
+  try {
+    const quick = await fetchPhase(q, selectedMode, "quick", 15000);
+    if (current !== generation) return;
 
-    const tracks = (d.tracks || [])
-      .filter(t => {
-        if (
-          !t.name ||
-          !t.artist ||
-          seen.has(key(t)) ||
-          ex.includes(norm(t.artist)) ||
-          re.has(key(t))
-        ) {
-          return false;
-        }
+    if (!quick.tracks?.length)
+      throw Error("Last.fm nie znalazło propozycji.");
 
-        seen.add(key(t));
-        return true;
-      });
-
-    if (!tracks.length) {
-      throw Error(
-        'Nie znaleziono utworów. Spróbuj innego wzorca.'
-      );
-    }
-
-    session = {
-      tracks,
-      cursor: 0,
-      shown: 0,
+    state = {
+      quick: quick.tracks,
+      tracks: quick.tracks,
       page: 0
     };
 
-    $('aiStatus').hidden = false;
+    showPage();
+    status("searchStatus",
+      `Pierwsze wyniki gotowe: ${quick.tracks.length} propozycji Last.fm.`
+    );
 
-    $('aiStatus').textContent =
-      (
-        d.aiUsed
-          ? 'Gemini oceniło część utworów. '
-          : 'Brak ocen Gemini — kolejność oparta na Last.fm. '
-      ) +
-      'Kandydaci: Last.fm ' +
-      (d.lastfmFound || 0) +
-      ', Gemini ' +
-      (d.geminiFound || 0) +
-      ', potwierdzeni z Gemini ' +
-      (d.geminiVerified || 0) +
-      '.' +
-      (
-        d.warnings?.length
-          ? ' Uwaga: ' + d.warnings.join(' | ')
-          : ''
-      );
-
-    batch();
-  } catch (e) {
-    setStatus(
-      'searchStatus',
-      e.name === 'AbortError'
-        ? 'Przekroczono czas wyszukiwania.'
-        : e.message,
+    if (pendingAI?.length) {
+      $("upgrade").hidden = false;
+      $("upgradeText").textContent =
+        `Gemini znalazło ${pendingAI.length} potwierdzonych propozycji.`;
+    }
+  } catch (error) {
+    if (current !== generation) return;
+    status("searchStatus",
+      "Last.fm: " + error.message +
+      ". Sprawdzam, czy Gemini dostarczy własne propozycje.",
       true
     );
+
+    // Jeżeli Last.fm zawiedzie, ale AI zadziała, pokazujemy AI.
+    try {
+      const aiData = await aiPromise;
+      if (current !== generation) return;
+      if (!aiData.tracks?.length)
+        throw Error("Brak potwierdzonych utworów Gemini.");
+
+      state = {
+        quick: [],
+        tracks: aiData.tracks,
+        page: 0
+      };
+      pendingAI = null;
+      showPage();
+      status("searchStatus", "Wyświetlam propozycje Gemini.");
+    } catch {
+      if (current === generation)
+        status("searchStatus", "Nie udało się pobrać rekomendacji.", true);
+    }
   } finally {
-    clearTimeout(timer);
-    busy = false;
-    $('search').disabled = false;
+    searching = false;
+    $("search").disabled = false;
   }
 }
 
-// URUCHOMIENIE
+// START
 
 async function init() {
-  $('login').onclick = login;
-  $('search').onclick = search;
+  $("search").onclick = discover;
+  $("applyUpgrade").onclick = applyUpgrade;
 
-  $('more').onclick = () => {
-    batch();
-
-    $('results').scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
+  $("more").onclick = () => {
+    if (!state) return;
+    state.page++;
+    showPage();
+    $("results").scrollIntoView({
+      behavior: "smooth", block: "start"
     });
   };
 
-  $('moreAlbums').onclick = renderAlbums;
+  $("moreAlbums").onclick = showAlbums;
 
-  $('excluded').value =
-    read('excluded', '');
-
-  $('saveExcluded').onclick = () => {
-    write(
-      'excluded',
-      $('excluded').value
-    );
-
-    session = null;
-    clearResults();
-
-    setStatus(
-      'accountStatus',
-      'Wykluczenia zapisane.'
-    );
+  $("excluded").value = read("excluded", "");
+  $("saveExcluded").onclick = () => {
+    write("excluded", $("excluded").value);
+    newSearchSettings();
+    status("accountStatus", "Wykluczenia zapisane.");
   };
 
-  document.querySelectorAll(
-    'input[name="mode"]'
-  ).forEach(x => {
-    x.onchange = refreshMode;
+  document.querySelectorAll('input[name="mode"]').forEach(input => {
+    input.onchange = newSearchSettings;
   });
 
-  document.querySelectorAll(
-    '[data-example]'
-  ).forEach(x => {
-    x.onclick = () => {
-      $('vibe').value = x.dataset.example;
+  document.querySelectorAll("[data-example]").forEach(button => {
+    button.onclick = () => {
+      $("vibe").value = button.dataset.example;
     };
   });
 
-  const m = read('mode', 'deep');
-
-  const input = document.querySelector(
-    'input[name="mode"][value="' +
-    m +
-    '"]'
+  const savedMode = read("mode", "deep");
+  const modeInput = document.querySelector(
+    `input[name="mode"][value="${savedMode}"]`
   );
+  if (modeInput) modeInput.checked = true;
+  setModeText();
 
-  if (input) {
-    input.checked = true;
-  }
-
-  const params = new URLSearchParams(
-    location.search
-  );
-
-  if (
-    params.has('code') ||
-    params.has('error')
-  ) {
-    history.replaceState(
-      {},
-      '',
-      location.pathname
-    );
-
+  const params = new URLSearchParams(location.search);
+  if (params.has("code") || params.has("error")) {
+    history.replaceState({}, "", location.pathname);
     try {
-      if (params.has('error')) {
-        throw Error(
-          params.get('error')
-        );
-      }
-
-      if (
-        params.get('state') !==
-        sessionStorage.getItem('oauth_state')
-      ) {
-        throw Error(
-          'Nieprawidłowy stan logowania'
-        );
-      }
-
-      await exchange(
-        params.get('code')
-      );
-    } catch (e) {
-      setStatus(
-        'accountStatus',
-        e.message,
-        true
-      );
+      if (params.has("error"))
+        throw Error(params.get("error"));
+      if (params.get("state") !== sessionStorage.getItem("oauth_state"))
+        throw Error("Nieprawidłowy stan logowania");
+      await exchange(params.get("code"));
+    } catch (error) {
+      status("accountStatus", error.message, true);
     }
   }
 
-  renderAccount();
-
-  $('modeText').textContent = ({
-    deep:
-      'Priorytet: mniej oczywiste utwory o podobnym klimacie.',
-    underground:
-      'Priorytet: mniej znani wykonawcy.',
-    mixed:
-      'Szeroki wybór muzyki.'
-  })[selectedMode()];
-
-  limitUI();
+  accountUI();
+  showCooldown();
 }
 
 init();
