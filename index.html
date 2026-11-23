@@ -350,97 +350,232 @@ function card(t,reason){
  return el;
 }
 
+function liked(){
+ return JSON.parse(
+  localStorage.getItem(STORE+'liked')||'{}'
+ );
+}
+
+function saveLiked(t){
+ const data=liked();
+ data[t.id]={
+  name:t.name,
+  artists:(t.artists||[]).map(a=>({
+   id:a.id,
+   name:a.name
+  }))
+ };
+ localStorage.setItem(STORE+'liked',JSON.stringify(data));
+}
+
+function dislike(t){
+ reject(t.id);
+ const data=liked();
+ delete data[t.id];
+ localStorage.setItem(STORE+'liked',JSON.stringify(data));
+}
+
+function similarityScore(t,description){
+ const knownArtists=(t.artists||[]).reduce(
+  (sum,a)=>sum+(profile.artists.get(a.id)||0),0
+ );
+ const positives=Object.values(liked());
+ const likedArtists=new Set(
+  positives.flatMap(x=>x.artists.map(a=>a.id))
+ );
+ const positiveMatch=(t.artists||[]).some(
+  a=>likedArtists.has(a.id)
+ );
+
+ let score=0;
+
+ if(knownArtists){
+  score+=Math.min(knownArtists,10)*2;
+ }
+ if(positiveMatch)score+=8;
+
+ const title=norm(t.name);
+ const words=norm(description).split(/\s+/)
+  .filter(x=>x.length>=5);
+
+ score+=words.filter(x=>title.includes(x)).length*2;
+
+ // Niewielka preferencja dla mniej popularnych utworów.
+ if(typeof t.popularity==='number'){
+  score+=(100-t.popularity)/50;
+ }
+
+ return score;
+}
+
+function makeDiscoveryCard(t,reason){
+ const el=card(t,reason);
+ const row=el.querySelector('.row');
+ const oldButton=row.querySelector('button');
+ if(oldButton)oldButton.remove();
+
+ const yes=document.createElement('button');
+ yes.className='tiny';
+ yes.textContent='Pasuje';
+ yes.onclick=()=>{
+  saveLiked(t);
+  yes.textContent='Zapisano';
+  yes.disabled=true;
+ };
+
+ const no=document.createElement('button');
+ no.className='secondary tiny';
+ no.textContent='Nie pasuje';
+ no.onclick=()=>dislike(t);
+
+ row.append(yes,no);
+ return el;
+}
+
 async function search(){
- const desc=$('vibe').value.trim();
- if(!desc){
-  setStatus('searchStatus','Najpierw opisz klimat.',true);
+ const description=$('vibe').value.trim();
+
+ if(!description){
+  setStatus('searchStatus','Opisz klimat muzyki.',true);
   return;
  }
+
  if(!sessionStorage.getItem('spotify_token')){
-  setStatus('searchStatus','Najpierw połącz Spotify.',true);
-  return;
- }
- const terms=queries(desc);
- if(!terms.length){
-  setStatus('searchStatus',
-   'Nie rozpoznałem słów opisujących klimat. Dodaj np. rap, gitarę, nocny, melancholijny lub wolny.',true);
+  setStatus('searchStatus','Połącz konto Spotify.',true);
   return;
  }
 
- const btn=$('search');
- btn.disabled=true;
- $('results').replaceChildren();
- setStatus('searchStatus','Szukam nowych utworów...');
- const found=new Map(),errors=[];
- const top=[...profile.artists.entries()]
-  .sort((a,b)=>b[1]-a[1]).slice(0,8);
- const searchTerms=[...terms];
+ if(!profile.analyzed){
+  setStatus(
+   'searchStatus',
+   'Najpierw zaznacz playlisty i kliknij Analizuj zaznaczone.',
+   true
+  );
+  return;
+ }
 
- for(const [id] of top.slice(0,5)){
+ const terms=queries(description);
+ const topArtists=[...profile.artists.entries()]
+  .sort((a,b)=>b[1]-a[1]).slice(0,12);
+
+ const searches=[];
+
+ // Szukamy innych utworów wykonawców z playlist.
+ for(const [id] of topArtists){
   const name=profile.artistNames.get(id);
-  if(name)searchTerms.push('artist:"'+name.replace(/"/g,'')+'"');
- }
-
- for(const term of searchTerms.slice(0,10)){
-  try{
-   const d=await api('/search?'+new URLSearchParams({
-    q:term,type:'track',limit:'10'
-   }));
-   for(const t of d.tracks?.items||[])
-    if(t?.id&&!found.has(t.id))found.set(t.id,t);
-  }catch(e){
-   errors.push(e.message);
-   if(/401|403|429|wygasła|Limit|odmówiło/.test(e.message))
-    break;
+  if(name){
+   searches.push({
+    q:'artist:"'+name.replace(/"/g,'')+'"',
+    source:'known'
+   });
   }
  }
 
- btn.disabled=false;
- const bad=rejected();
- let candidates=[...found.values()].filter(t=>
-  !excludedTrack(t)&&!bad.has(t.id)&&!profile.tracks.has(t.id)
+ // Dodatkowe wyszukiwanie według opisanego klimatu.
+ for(const term of terms.slice(0,4)){
+  searches.push({q:term,source:'discovery'});
+ }
+
+ const found=new Map();
+ const errors=[];
+
+ $('search').disabled=true;
+ $('results').replaceChildren();
+ setStatus('searchStatus','Szukam i filtruję utwory...');
+
+ for(const item of searches){
+  try{
+   const data=await api('/search?'+
+    new URLSearchParams({
+     q:item.q,
+     type:'track',
+     limit:'10'
+    })
+   );
+
+   for(const t of data.tracks?.items||[]){
+    if(!t?.id)continue;
+
+    if(profile.tracks.has(t.id))continue;
+    if(excludedTrack(t))continue;
+    if(rejected().has(t.id))continue;
+
+    if(!found.has(t.id)){
+     found.set(t.id,{
+      track:t,
+      source:item.source
+     });
+    }
+   }
+  }catch(e){
+   errors.push(e.message);
+   if(/wygasła|403|429|Limit|odmówiło/.test(e.message)){
+    break;
+   }
+  }
+ }
+
+ $('search').disabled=false;
+
+ const ranked=[...found.values()].map(item=>({
+  ...item,
+  score:similarityScore(item.track,description)
+ }));
+
+ // Odrzucamy ogólne wyniki bez związku z gustem.
+ const filtered=ranked.filter(item=>{
+  if(item.source==='known')return true;
+
+  const hasKnownArtist=(item.track.artists||[])
+   .some(a=>profile.artists.has(a.id));
+
+  const positiveArtists=new Set(
+   Object.values(liked())
+    .flatMap(x=>x.artists.map(a=>a.id))
+  );
+
+  const hasPositiveArtist=(item.track.artists||[])
+   .some(a=>positiveArtists.has(a.id));
+
+  return hasKnownArtist||hasPositiveArtist;
+ });
+
+ filtered.sort((a,b)=>b.score-a.score);
+
+ const final=[];
+ const artistCounts=new Map();
+
+ for(const item of filtered){
+  const artist=item.track.artists?.[0]?.id||item.track.id;
+  if((artistCounts.get(artist)||0)>=2)continue;
+
+  artistCounts.set(artist,(artistCounts.get(artist)||0)+1);
+  final.push(item);
+  if(final.length>=10)break;
+ }
+
+ if(!final.length){
+  setStatus(
+   'searchStatus',
+   'Nie znalazłem wystarczająco powiązanych utworów. Spróbuj innego opisu.'
+  );
+  return;
+ }
+
+ setStatus(
+  'searchStatus',
+  `Znaleziono ${final.length} propozycji.`+
+  (errors.length?' Część zapytań nie powiodła się.':'')
  );
 
- const rank=t=>{
-  const known=(t.artists||[]).reduce(
-   (sum,a)=>sum+(profile.artists.get(a.id)||0),0
-  );
-  const title=norm(t.name);
-  const descWords=norm(desc).split(/\s+/).filter(w=>w.length>4);
-  const titleMatch=descWords.filter(w=>title.includes(w)).length;
-  return (known?Math.min(known,8)*1.5:0)+titleMatch*2+
-   (t.popularity===undefined?0:(100-t.popularity)/100);
- };
-
- candidates.sort((a,b)=>rank(b)-rank(a));
- const diversified=[],counts=new Map();
-
- for(const t of candidates){
-  const artist=t.artists?.[0]?.id||t.id;
-  if((counts.get(artist)||0)>=2)continue;
-  counts.set(artist,(counts.get(artist)||0)+1);
-  diversified.push(t);
-  if(diversified.length===20)break;
- }
-
- setStatus('searchStatus',
-  `Znaleziono ${diversified.length} propozycji. ${
-   errors.length?'Niektóre zapytania nie powiodły się: '+errors[0]:''
-  }`,!!errors.length&&!diversified.length);
-
- if(!diversified.length){
-  const p=document.createElement('p');
-  p.textContent='Brak pasujących wyników. Spróbuj innego opisu lub sprawdź wykluczenia.';
-  $('results').append(p);
- }
-
- for(const t of diversified){
-  const known=(t.artists||[]).some(a=>profile.artists.has(a.id));
-  $('results').append(card(t,known
-   ?'Wykonawca z Twoich playlist'
-   :'Nowa propozycja spoza analizowanych playlist'));
+ for(const item of final){
+  const t=item.track;
+  const reason='Wykonawca powiązany z Twoim gustem';
+  $('results').append(makeDiscoveryCard(t,reason));
  }
 }
+
+
 
 async function init(){
  $('login').onclick=login;
