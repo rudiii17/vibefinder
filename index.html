@@ -1,73 +1,177 @@
 
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VibeFinder</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #101014;
-  color: #f5f5f7;
-  font-family: system-ui, sans-serif;
-}
-main {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 55px 22px;
-}
-h1 { font-size: 38px; margin-bottom: 6px; }
-h1 span { color: #1ed760; }
-p { color: #aaaab5; line-height: 1.6; }
-textarea {
-  width: 100%;
-  min-height: 170px;
-  padding: 18px;
-  margin-top: 24px;
-  border: 1px solid #373740;
-  border-radius: 16px;
-  background: #202027;
-  color: white;
-  font: inherit;
-  resize: vertical;
-}
-button {
-  width: 100%;
-  padding: 16px;
-  margin-top: 15px;
-  border: 0;
-  border-radius: 30px;
-  background: #1ed760;
-  color: #101014;
-  font-size: 16px;
-  font-weight: 700;
-}
-#result { margin-top: 25px; }
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:#f5f5f7;font-family:system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:45px 22px}
+h1{font-size:38px;margin-bottom:6px}
+h1 span{color:#1ed760}
+p{color:#aaaab5;line-height:1.6}
+textarea{width:100%;min-height:170px;padding:18px;margin-top:22px;border:1px solid #373740;border-radius:16px;background:#202027;color:white;font:inherit;resize:vertical}
+button{width:100%;padding:16px;margin-top:15px;border:0;border-radius:30px;background:#1ed760;color:#101014;font-size:16px;font-weight:700;cursor:pointer}
+.secondary{background:#292930;color:white}
+#status,#result{margin-top:20px;line-height:1.6}
+.playlist{padding:12px;margin:10px 0;background:#202027;border-radius:12px}
+small{color:#aaaab5}
 </style>
 </head>
 <body>
 <main>
-  <h1>Vibe<span>Finder</span></h1>
-  <p>Nie szukaj gatunku. Szukaj klimatu.</p>
-  <textarea id="vibe" placeholder="Np. spokojny nocny klimat, delikatna gitara elektryczna, lekko przesterowany głos, wolny bit, melancholijna atmosfera..."></textarea>
-  <button id="search">Znajdź mój vibe</button>
-  <div id="result" aria-live="polite"></div>
+<h1>Vibe<span>Finder</span></h1>
+<p>Nie szukaj gatunku. Szukaj klimatu.</p>
+
+<div id="account">
+<button id="login">Połącz ze Spotify</button>
+</div>
+<div id="status" aria-live="polite"></div>
+
+<textarea id="vibe" placeholder="Np. spokojny nocny klimat, delikatna gitara elektryczna, lekko przesterowany głos, wolny bit, melancholijna atmosfera..."></textarea>
+<button id="search">Znajdź mój vibe</button>
+<div id="result" aria-live="polite"></div>
+
+<section id="playlists"></section>
 </main>
+
 <script>
-document.getElementById("search").onclick = () => {
-  const vibe = document.getElementById("vibe").value.trim();
-  const result = document.getElementById("result");
-  if (!vibe) {
-    result.textContent = "Najpierw opisz klimat muzyki.";
-    return;
+const CLIENT_ID="8dccb4e9bb33404a8363f0fe8a2f5675";
+const REDIRECT_URI="https://vibefinder-ecru.vercel.app/";
+const SCOPES="playlist-read-private playlist-read-collaborative";
+const $=id=>document.getElementById(id);
+
+function randomString(length){
+ const bytes=crypto.getRandomValues(new Uint8Array(length));
+ return Array.from(bytes,b=>("0"+b.toString(16)).slice(-2)).join("").slice(0,length);
+}
+function base64url(buffer){
+ return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+  .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function login(){
+ const verifier=randomString(64);
+ const challenge=base64url(await crypto.subtle.digest(
+  "SHA-256",new TextEncoder().encode(verifier)
+ ));
+ const state=randomString(32);
+ sessionStorage.setItem("pkce_verifier",verifier);
+ sessionStorage.setItem("oauth_state",state);
+ const params=new URLSearchParams({
+  client_id:CLIENT_ID,
+  response_type:"code",
+  redirect_uri:REDIRECT_URI,
+  scope:SCOPES,
+  code_challenge_method:"S256",
+  code_challenge:challenge,
+  state
+ });
+ location.href="https://accounts.spotify.com/authorize?"+params;
+}
+async function exchangeCode(code){
+ const verifier=sessionStorage.getItem("pkce_verifier");
+ if(!verifier)throw Error("Brak danych logowania. Spróbuj ponownie.");
+ const res=await fetch("https://accounts.spotify.com/api/token",{
+  method:"POST",
+  headers:{"Content-Type":"application/x-www-form-urlencoded"},
+  body:new URLSearchParams({
+   client_id:CLIENT_ID,
+   grant_type:"authorization_code",
+   code,
+   redirect_uri:REDIRECT_URI,
+   code_verifier:verifier
+  })
+ });
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error_description||data.error||"Błąd tokenu");
+ sessionStorage.removeItem("pkce_verifier");
+ sessionStorage.removeItem("oauth_state");
+ sessionStorage.setItem("spotify_token",data.access_token);
+}
+async function spotify(path){
+ const token=sessionStorage.getItem("spotify_token");
+ const res=await fetch("https://api.spotify.com/v1"+path,{
+  headers:{Authorization:"Bearer "+token}
+ });
+ if(!res.ok)throw Error("Spotify API: "+res.status);
+ return res.json();
+}
+async function loadAccount(){
+ const me=await spotify("/me");
+ $("account").replaceChildren();
+ const name=document.createElement("p");
+ name.textContent="Połączono ze Spotify: "+(me.display_name||me.id);
+ $("account").append(name);
+ const logout=document.createElement("button");
+ logout.className="secondary";
+ logout.textContent="Rozłącz";
+ logout.onclick=()=>{
+  sessionStorage.removeItem("spotify_token");
+  location.reload();
+ };
+ $("account").append(logout);
+ $("status").textContent="Spotify połączone.";
+ try{
+  const data=await spotify("/me/playlists?limit=20");
+  const section=$("playlists");
+  section.replaceChildren();
+  const title=document.createElement("h2");
+  title.textContent="Twoje playlisty";
+  section.append(title);
+  if(!data.items?.length){
+   const empty=document.createElement("p");
+   empty.textContent="Brak dostępnych playlist.";
+   section.append(empty);
   }
-  result.textContent =
-    "Zapisano opis: " + vibe +
-    ". W kolejnym etapie podłączymy wyszukiwanie utworów.";
-};
+  for(const item of data.items||[]){
+   if(!item)continue;
+   const div=document.createElement("div");
+   div.className="playlist";
+   div.textContent=item.name;
+   section.append(div);
+  }
+ }catch(e){
+  $("status").textContent="Konto połączone, ale nie udało się pobrać playlist: "+e.message;
+ }
+}
+async function start(){
+ $("login").onclick=login;
+ $("search").onclick=()=>{
+  const vibe=$("vibe").value.trim();
+  $("result").textContent=vibe
+   ?"Opis zapisany. Wyszukiwanie AI dodamy w kolejnym etapie."
+   :"Najpierw opisz klimat muzyki.";
+ };
+ const params=new URLSearchParams(location.search);
+ const code=params.get("code");
+ const error=params.get("error");
+ if(code||error){
+  history.replaceState({},document.title,location.pathname);
+  if(error){
+   $("status").textContent="Spotify: "+error;
+   return;
+  }
+  try{
+   if(params.get("state")!==sessionStorage.getItem("oauth_state"))
+    throw Error("Nieprawidłowy stan logowania.");
+   await exchangeCode(code);
+  }catch(e){
+   $("status").textContent=e.message;
+   return;
+  }
+ }
+ if(sessionStorage.getItem("spotify_token")){
+  try{await loadAccount()}
+  catch(e){
+   $("status").textContent="Sesja wygasła lub wystąpił błąd: "+e.message;
+   sessionStorage.removeItem("spotify_token");
+  }
+ }
+}
+start();
 </script>
 </body>
 </html>
-
