@@ -1,6 +1,9 @@
 
-const VERSION = '2.0.0';
-const TIMEOUT = 11000;
+const VERSION = '2.0.1';
+
+const LASTFM_TIMEOUT = 10000;
+const GEMINI_TIMEOUT = 25000;
+
 const CACHE = new Map();
 const CACHE_MS = 15 * 60 * 1000;
 
@@ -69,12 +72,16 @@ function modeOf(value) {
   return 'all';
 }
 
-async function jsonFetch(url, options = {}) {
+async function jsonFetch(
+  url,
+  options = {},
+  timeout = LASTFM_TIMEOUT
+) {
   const controller = new AbortController();
 
   const timer = setTimeout(
     () => controller.abort(),
-    TIMEOUT
+    timeout
   );
 
   try {
@@ -82,14 +89,24 @@ async function jsonFetch(url, options = {}) {
       ...options,
       signal: controller.signal
     });
-if (!response.ok) {
-  const body = await response.text();
 
-  throw Error(
-    `HTTP ${response.status}: ${body.slice(0, 500)}`
-  );
-}
-    
+    if (!response.ok) {
+      const body = await response.text();
+
+      let message = body;
+
+      try {
+        const parsed = JSON.parse(body);
+        message =
+          parsed?.error?.message ||
+          parsed?.message ||
+          body;
+      } catch {}
+
+      throw Error(
+        `HTTP ${response.status}: ${String(message).slice(0, 500)}`
+      );
+    }
 
     return await response.json();
   } finally {
@@ -116,7 +133,11 @@ async function lastfm(method, args = {}) {
     url.searchParams.set(key, String(value));
   }
 
-  const data = await jsonFetch(url);
+  const data = await jsonFetch(
+    url,
+    {},
+    LASTFM_TIMEOUT
+  );
 
   if (data.error) {
     throw Error(
@@ -274,9 +295,9 @@ async function geminiRank(
   }
 
   const model = clean(
-  process.env.GEMINI_MODEL ||
-  'gemini-3.8-flash'
-);
+    process.env.GEMINI_MODEL ||
+    'gemini-3.8-flash'
+  );
 
   const url =
     'https://generativelanguage.googleapis.com' +
@@ -361,7 +382,7 @@ Include all candidate IDs.
     generationConfig: {
       responseMimeType: 'application/json',
       temperature: 0.2,
-      maxOutputTokens: 6000
+      maxOutputTokens: 2500
     }
   };
 
@@ -374,7 +395,8 @@ Include all candidate IDs.
         'x-goog-api-key': key
       },
       body: JSON.stringify(payload)
-    }
+    },
+    GEMINI_TIMEOUT
   );
 
   const parsed = parseGeminiText(data);
@@ -438,7 +460,7 @@ function output(reference, mode) {
   };
 }
 
-// GŁÓWNY SILNIK TASTER 2.0
+// GŁÓWNY SILNIK TASTER 2.0.1
 
 export default async function handler(req, res) {
   res.setHeader(
@@ -535,10 +557,6 @@ export default async function handler(req, res) {
 
   let candidates = [...direct];
 
-  // Popularne utwory powiązanych artystów
-  // są tylko uzupełnieniem, gdy brakuje
-  // bezpośrednich podobieństw.
-
   if (
     direct.length < 10 &&
     result.artists.length
@@ -566,11 +584,10 @@ export default async function handler(req, res) {
     track => track.source === 'lastfm_track'
   ).length;
 
-  // Gemini ocenia maksymalnie 55 kandydatów,
-  // żeby ograniczyć koszty i czas odpowiedzi.
+  // Gemini analizuje maksymalnie 25 utworów.
 
   const aiCandidates =
-    candidates.slice(0, 55);
+    candidates.slice(0, 25);
 
   let ratings = null;
 
@@ -607,11 +624,6 @@ export default async function handler(req, res) {
         mode,
         reference
       );
-
-      // AI może zmieniać kolejność,
-      // ale nie powinno wynosić
-      // przypadkowych hitów ponad
-      // bezpośrednie podobieństwa Last.fm.
 
       const rank =
         base +
