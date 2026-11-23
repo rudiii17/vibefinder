@@ -82,10 +82,14 @@ async function jsonFetch(url, options = {}) {
       ...options,
       signal: controller.signal
     });
+if (!response.ok) {
+  const body = await response.text();
 
-    if (!response.ok) {
-      throw Error(`HTTP ${response.status}`);
-    }
+  throw Error(
+    `HTTP ${response.status}: ${body.slice(0, 500)}`
+  );
+}
+    
 
     return await response.json();
   } finally {
