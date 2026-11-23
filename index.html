@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#050505">
 <title>Taster — Music Discovery</title>
 <style>
-:root{
+:root {
   color-scheme:dark;
   --bg:#050505;
   --panel:#111;
@@ -15,229 +15,199 @@
   --text:#f4f4f4;
   --muted:#999;
   --red:#f71919;
-  --green:#a0e4b7
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
+* {box-sizing:border-box}
+html {scroll-behavior:smooth}
+body {
   margin:0;background:var(--bg);color:var(--text);
-  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-button,input,textarea{font:inherit}
-button{
-  background:#232323;color:white;
-  border:1px solid #414141;border-radius:9px;
-  padding:10px 13px;font-weight:500;cursor:pointer
+button,input,textarea,select {font:inherit}
+button {
+  background:#222;color:#fff;border:1px solid #444;
+  border-radius:9px;padding:10px 13px;cursor:pointer;
+  font-weight:500;
 }
-button:hover{border-color:#999}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.primary{
+button:hover {border-color:#999}
+button:disabled {opacity:.5;cursor:not-allowed}
+button.primary {
   background:var(--red);border-color:var(--red);
-  font-weight:600
+  font-weight:600;
 }
-button.primary:hover{background:#cb1010}
-button.active{border-color:var(--red);background:#351010}
-[hidden]{display:none!important}
-main{max-width:920px;margin:auto;padding:25px 16px 80px}
-header{
+button.active {background:#351010;border-color:var(--red)}
+[hidden] {display:none!important}
+main {max-width:920px;margin:auto;padding:25px 16px 80px}
+header {
   display:flex;justify-content:space-between;
-  align-items:center;gap:15px;margin-bottom:29px
+  align-items:center;gap:15px;margin-bottom:29px;
 }
-.logo{
-  font-size:42px;font-weight:750;
-  letter-spacing:-2px;line-height:1
-}
-.logo span{color:var(--red)}
-.version{
-  color:#888;font-size:10px;
-  letter-spacing:1px;margin-top:8px
-}
-.panel{
+.logo {font-size:42px;font-weight:750;letter-spacing:-2px}
+.logo span {color:var(--red)}
+.version {color:#888;font-size:10px;letter-spacing:1px}
+.panel {
   background:var(--panel);border:1px solid var(--border);
-  border-radius:16px;padding:21px;margin-bottom:17px
+  border-radius:16px;padding:21px;margin-bottom:17px;
 }
-h2{font-size:18px;font-weight:600;margin:0 0 14px}
-textarea,input[type=text]{
+h2 {font-size:18px;font-weight:600;margin:0 0 14px}
+textarea,input,select {
   width:100%;background:#1b1b1b;color:white;
   border:1px solid #454545;border-radius:10px;
-  padding:14px;outline:none
+  padding:13px;outline:none;
 }
-textarea{min-height:142px;resize:vertical}
-textarea:focus,input:focus{border-color:var(--red)}
-.hint{font-size:12px;color:var(--muted);margin:9px 0 0}
-details{
+textarea {min-height:140px;resize:vertical}
+textarea:focus,input:focus,select:focus {border-color:var(--red)}
+.hint {font-size:12px;color:var(--muted);margin:9px 0}
+details {
   border:1px solid #333;border-radius:10px;
-  padding:11px;margin-top:14px
+  padding:11px;margin-top:14px;
 }
-summary{cursor:pointer;font-weight:500}
-.example{
-  display:block;width:100%;margin-top:9px;text-align:left
-}
-.modes{
+summary {cursor:pointer}
+.example {display:block;width:100%;margin-top:9px;text-align:left}
+.modes {
   display:grid;grid-template-columns:repeat(3,1fr);
-  gap:9px;margin:18px 0
+  gap:9px;margin:18px 0;
 }
-.mode{padding:13px 7px}
-.mode strong{display:block;font-weight:600;font-size:13px}
-.mode small{display:block;color:#aaa;font-size:11px;margin-top:3px}
-.full{width:100%}
-.status{
-  color:#aaa;font-size:12px;margin:12px 0 0;
-  overflow-wrap:anywhere
+.mode {padding:13px 7px}
+.mode strong {display:block;font-weight:600;font-size:13px}
+.mode small {display:block;color:#aaa;font-size:11px}
+.full {width:100%}
+.status {color:#aaa;font-size:12px;margin:12px 0 0}
+.success {color:#a0e4b7}
+.error {color:#ff9999}
+.playlist-panel {
+  margin-top:17px;padding:15px;border:1px solid #363636;
+  border-radius:12px;background:#171717;
 }
-.status.success{color:var(--green)}
-.status.error{color:#ff9999}
-.settings{display:flex;gap:8px;margin-top:12px}
-.settings input{flex:1;min-width:0}
-.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.tag{border-radius:20px;padding:6px 11px;font-size:12px}
-.results-header{
+.playlist-heading {
   display:flex;justify-content:space-between;
-  align-items:center;gap:10px;margin:28px 0 14px
+  align-items:center;gap:10px;margin-bottom:10px;
 }
-.results-header h2{margin:0;font-size:21px}
-.counter{color:#999;font-size:12px}
-.track{
+.playlist-heading h3 {margin:0;font-size:14px;font-weight:600}
+.playlist-heading button {font-size:11px;padding:7px 10px}
+.playlist-preview {color:#aaa;font-size:12px;margin-top:10px}
+.settings {display:flex;gap:8px;margin-top:12px}
+.settings input {flex:1;min-width:0}
+.tags {display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.tag {border-radius:20px;padding:6px 11px;font-size:12px}
+.results-header {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;margin:28px 0 14px;
+}
+.results-header h2 {margin:0;font-size:21px}
+.counter {color:#999;font-size:12px}
+.track {
   display:flex;gap:15px;background:#141414;
   border:1px solid #303030;border-radius:14px;
-  padding:15px;margin-bottom:10px
+  padding:15px;margin-bottom:10px;
 }
-.cover{
+.cover {
   width:106px;height:106px;flex:0 0 106px;
   border-radius:10px;background:#252525;
-  overflow:hidden;display:grid;place-items:center;
-  color:#777;font-size:26px
+  display:grid;place-items:center;overflow:hidden;
+  color:#777;font-size:26px;
 }
-.cover img{width:100%;height:100%;object-fit:cover}
-.track-body{flex:1;min-width:0}
-.track-title{
-  font-size:16px;font-weight:600;overflow-wrap:anywhere
-}
-.artist{font-size:13px;color:#ccc;margin:4px 0}
-.rating{font-size:13px;color:var(--green);font-weight:500}
-.verify{
-  font-size:11px;color:#999;margin-top:4px
-}
-.verify.unconfirmed{color:#c7aa7c}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
-.actions button{font-size:12px;padding:7px 10px}
-.actions .good{color:#a5f1c2;border-color:#427653}
-.actions .bad{color:#ffaaa8;border-color:#854040}
-.message{font-size:12px;color:#aaa;margin-top:7px}
-.pagination{
+.cover img {width:100%;height:100%;object-fit:cover}
+.track-body {flex:1;min-width:0}
+.track-title {font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.artist {font-size:13px;color:#ccc;margin:4px 0}
+.rating {font-size:13px;color:#a0e4b7;margin-top:4px}
+.actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.actions button {font-size:12px;padding:7px 10px}
+.good {color:#a5f1c2!important;border-color:#427653!important}
+.bad {color:#ffaaa8!important;border-color:#854040!important}
+.message {font-size:12px;color:#aaa;margin-top:7px}
+.pagination {
   display:flex;justify-content:center;
-  flex-wrap:wrap;gap:7px;margin:20px 0
+  flex-wrap:wrap;gap:7px;margin:20px 0;
 }
-.pagination button{min-width:40px}
-footer{
-  color:#777;text-align:center;font-size:11px;margin-top:40px
-}
-@media(max-width:550px){
-  main{padding:17px 11px 60px}
-  .logo{font-size:35px}
-  .panel{padding:14px}
-  .modes{gap:5px}
-  .mode{padding:10px 3px}
-  .mode strong{font-size:11px}
-  .mode small{font-size:10px}
-  .track{gap:10px;padding:11px}
-  .cover{width:78px;height:78px;flex-basis:78px}
-  .track-title{font-size:14px}
-  .actions button{font-size:11px;padding:7px 8px}
+.pagination button {min-width:40px}
+footer {color:#777;text-align:center;font-size:11px;margin-top:40px}
+@media(max-width:550px) {
+  main {padding:17px 11px 60px}
+  .logo {font-size:35px}
+  .panel {padding:14px}
+  .modes {gap:5px}
+  .mode {padding:10px 3px}
+  .mode strong {font-size:11px}
+  .mode small {font-size:10px}
+  .track {gap:10px;padding:11px}
+  .cover {width:78px;height:78px;flex-basis:78px}
+  .track-title {font-size:14px}
+  .actions button {font-size:11px;padding:7px 8px}
 }
 </style>
 </head>
 <body>
 <main>
-
 <header>
   <div>
     <div class="logo">Taste<span>r</span></div>
-    <div class="version">MUSIC DISCOVERY · 3.6</div>
+    <div class="version">MUSIC DISCOVERY · 3.7</div>
   </div>
   <button id="spotifyLogin">Połącz Spotify</button>
 </header>
 
 <section class="panel">
   <h2>Znajdź nowe utwory</h2>
+  <textarea id="query" placeholder="Opisz klimat, np. late night car ride, atmospheric R&B...
 
-  <textarea id="query" placeholder="Opisz klimat, np. late night car ride, atmospheric R&B, Drake, Sonder...
+Albo podaj utwór:
+Podziemie Fan - Co noc crush
 
-Lub podaj utwór:
-Sonder - One Night Only"></textarea>
+Możesz też wybrać playlistę Spotify."></textarea>
 
   <p class="hint">
-    Opisz klimat, podaj utwór lub wymień kilku wykonawców.
-    Taster szuka podobnego brzmienia, nie tylko gatunku.
+    Wyszukuj po utworze, klimacie lub własnej playliście Spotify.
   </p>
 
   <details>
     <summary>Przykłady wyszukiwania</summary>
-
-    <button class="example"
-      data-example="late night car ride american R&B&#10;PARTYNEXTDOOR, Drake, Sonder">
-      Nocna jazda · R&B
+    <button class="example" data-example="Podziemie Fan - Co noc crush">
+      Podziemie Fan — Co noc crush
     </button>
-
-    <button class="example"
-      data-example="Sonder - One Night Only&#10;Nocny, spokojny R&B, melancholijny klimat">
+    <button class="example" data-example="Sonder - One Night Only">
       Sonder — One Night Only
     </button>
-
-    <button class="example"
-      data-example="Fone, Blond Wuter, Wane - Jak się czujesz&#10;Podobne brzmienie, polski underground, niszowi artyści">
-      Polski underground
+    <button class="example" data-example="late night atmospheric R&B&#10;Drake, Sonder, PARTYNEXTDOOR">
+      Nocny R&B
     </button>
   </details>
 
-  <details>
-    <summary>Analizuj listę utworów</summary>
-
-    <p class="hint">
-      Wklej utwory z playlisty, po jednym w linii.
-      Nie trzeba łączyć Spotify.
-    </p>
-
-    <textarea id="playlistText"
-      placeholder="Wykonawca - Tytuł&#10;Wykonawca - Tytuł&#10;Wykonawca - Tytuł"
-      style="min-height:120px;margin-top:12px"></textarea>
-
-    <p class="hint">
-      Taster wykorzysta listę jako dodatkowy kontekst.
-      Możesz jednocześnie wpisać opis klimatu powyżej.
-    </p>
-  </details>
+  <div id="playlistPanel" class="playlist-panel" hidden>
+    <div class="playlist-heading">
+      <h3>Twoje playlisty Spotify</h3>
+      <button id="refreshPlaylists">Odśwież</button>
+    </div>
+    <select id="playlistSelect">
+      <option value="">Bez playlisty</option>
+    </select>
+    <p id="playlistStatus" class="playlist-preview"></p>
+  </div>
 
   <div class="modes">
-    <button class="mode active" data-mode="deep">
+    <button class="mode" data-mode="deep">
       <strong>Ukryte perełki</strong>
-      <small>Mniej oczywiste</small>
+      <small>Deep cuts</small>
     </button>
     <button class="mode" data-mode="underground">
       <strong>Underground</strong>
-      <small>Niszowi artyści</small>
+      <small>Nowi artyści</small>
     </button>
     <button class="mode" data-mode="mixed">
       <strong>Wszystko</strong>
-      <small>Pełny wybór</small>
+      <small>Najlepszy match</small>
     </button>
   </div>
 
-  <button id="discover" class="primary full">
-    Odkryj utwory
-  </button>
-
+  <button id="discover" class="primary full">Odkryj utwory</button>
   <p id="status" class="status" role="status"></p>
 </section>
 
 <section class="panel">
   <h2>Wykluczeni wykonawcy</h2>
-  <p class="hint">
-    Nie pokazuj utworów wybranych wykonawców.
-  </p>
+  <p class="hint">Nie pokazuj utworów tych wykonawców.</p>
   <div class="settings">
-    <input id="excludeInput" type="text"
-      placeholder="Nazwa wykonawcy">
+    <input id="excludeInput" placeholder="Nazwa wykonawcy">
     <button id="addExclude">Dodaj</button>
   </div>
   <div id="excludedList" class="tags"></div>
@@ -253,187 +223,171 @@ Sonder - One Night Only"></textarea>
 </section>
 
 <footer>Taster · Odkrywaj muzykę po swojemu</footer>
-
 </main>
 
 <script>
 "use strict";
 
 const $ = id => document.getElementById(id);
-
-const CLIENT_ID =
-  "8dccb4e9bb33404a8363f0fe8a2f5675";
-
-const REDIRECT =
-  "https://vibefinder-ecru.vercel.app/";
-
+const CLIENT_ID = "8dccb4e9bb33404a8363f0fe8a2f5675";
+const REDIRECT = "https://vibefinder-ecru.vercel.app/";
 const PREFIX = "taster32_";
 const PAGE_SIZE = 5;
 
-const norm = value => String(value || "")
-  .normalize("NFD")
+const SCOPES = [
+  "user-library-read",
+  "user-library-modify",
+  "playlist-read-private",
+  "playlist-read-collaborative"
+].join(" ");
+
+const norm = s => String(s || "")
+  .normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/ł/g, "l")
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
-const key = t => norm(t.artist) + "|" + norm(t.name);
+const trackKey = t => norm(t.artist) + "|" + norm(t.name);
 
 function read(name, fallback) {
   try {
-    return JSON.parse(
-      localStorage.getItem(PREFIX + name)
-    ) ?? fallback;
+    return JSON.parse(localStorage.getItem(PREFIX + name)) ?? fallback;
   } catch {
     return fallback;
   }
 }
-
 function save(name, value) {
   try {
-    localStorage.setItem(
-      PREFIX + name,
-      JSON.stringify(value)
-    );
+    localStorage.setItem(PREFIX + name, JSON.stringify(value));
   } catch {}
 }
-
-function setStatus(message, type = "") {
-  $("status").textContent = message;
+function status(text, type = "") {
+  $("status").textContent = text;
   $("status").className = "status " + type;
 }
 
-let mode = read("mode", "deep");
-let generation = 0;
-let quickTracks = [];
-let aiTracks = [];
-let displayed = [];
+let mode = read("mode", "mixed");
+let tracks = [];
 let page = 0;
-let reference = null;
-let playlistKeys = new Set();
-
+let generation = 0;
 let excluded = read("excluded", []);
 let liked = new Set(read("liked", []));
 let rejected = new Set(read("rejected", []));
 let spotifySaved = new Set(read("spotifySaved", []));
+let playlistKeys = new Set();
+let spotifyToken = sessionStorage.getItem(PREFIX + "token") || "";
+let playlists = [];
 
-let spotifyToken =
-  sessionStorage.getItem(PREFIX + "token") || "";
-
+const playlistCache = new Map();
 const spotifyCache = new Map();
-const coverCache = new Map();
 
 // TRYBY
 
 function renderModes() {
-  document.querySelectorAll(".mode").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.mode === mode
-    );
+  document.querySelectorAll(".mode").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
   });
 }
-
-document.querySelectorAll(".mode").forEach(button => {
-  button.onclick = () => {
-    mode = button.dataset.mode;
+document.querySelectorAll(".mode").forEach(b => {
+  b.onclick = () => {
+    mode = b.dataset.mode;
     save("mode", mode);
     renderModes();
   };
 });
-
 renderModes();
 
-document.querySelectorAll("[data-example]").forEach(button => {
-  button.onclick = () => {
-    $("query").value = button.dataset.example;
-  };
+document.querySelectorAll("[data-example]").forEach(b => {
+  b.onclick = () => $("query").value = b.dataset.example;
 });
 
-// WYKLUCZENI
+// WYKLUCZENIA
 
 function renderExcluded() {
   $("excludedList").replaceChildren();
-
   if (!excluded.length) {
-    const span = document.createElement("span");
-    span.className = "hint";
-    span.textContent = "Brak wykluczeń.";
-    $("excludedList").append(span);
+    $("excludedList").textContent = "Brak wykluczeń.";
     return;
   }
-
   for (const artist of excluded) {
-    const button = document.createElement("button");
-    button.className = "tag";
-    button.textContent = artist + " ×";
-
-    button.onclick = () => {
+    const b = document.createElement("button");
+    b.className = "tag";
+    b.textContent = artist + " ×";
+    b.onclick = () => {
       excluded = excluded.filter(x => x !== artist);
       save("excluded", excluded);
       renderExcluded();
-      rebuild();
+      renderPage();
     };
-
-    $("excludedList").append(button);
+    $("excludedList").append(b);
   }
 }
 
 function addExclude() {
-  const name = $("excludeInput").value.trim();
-  if (!name) return;
-
-  if (!excluded.some(x => norm(x) === norm(name))) {
-    excluded.push(name);
+  const value = $("excludeInput").value.trim();
+  if (!value) return;
+  if (!excluded.some(x => norm(x) === norm(value))) {
+    excluded.push(value);
     save("excluded", excluded);
   }
-
   $("excludeInput").value = "";
   renderExcluded();
-  rebuild();
+  renderPage();
 }
-
 $("addExclude").onclick = addExclude;
-$("excludeInput").onkeydown = event => {
-  if (event.key === "Enter") addExclude();
+$("excludeInput").onkeydown = e => {
+  if (e.key === "Enter") addExclude();
 };
 renderExcluded();
 
-// SPOTIFY
+// SPOTIFY PKCE
 
-function randomHex(size = 24) {
-  return [...crypto.getRandomValues(new Uint8Array(size))]
-    .map(x => x.toString(16).padStart(2, "0"))
-    .join("");
+function randomHex(length = 32) {
+  return [...crypto.getRandomValues(new Uint8Array(length))]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+function updateSpotify() {
+  $("spotifyLogin").textContent = spotifyToken
+    ? "Spotify połączone"
+    : "Połącz Spotify";
+  $("playlistPanel").hidden = !spotifyToken;
+}
+
+function disconnect() {
+  spotifyToken = "";
+  sessionStorage.removeItem(PREFIX + "token");
+  sessionStorage.removeItem(PREFIX + "expiry");
+  sessionStorage.removeItem(PREFIX + "scopes");
+  playlists = [];
+  playlistCache.clear();
+  spotifyCache.clear();
+  $("playlistSelect").innerHTML =
+    '<option value="">Bez playlisty</option>';
+  updateSpotify();
 }
 
 async function connectSpotify() {
   const verifier = randomHex(32);
   const state = randomHex(16);
-
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier)
+  const digest = await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(verifier)
   );
-
   const challenge = btoa(
-    String.fromCharCode(...new Uint8Array(hash))
-  )
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+    String.fromCharCode(...new Uint8Array(digest))
+  ).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
   sessionStorage.setItem(PREFIX + "verifier", verifier);
   sessionStorage.setItem(PREFIX + "state", state);
 
-  location.href =
-    "https://accounts.spotify.com/authorize?" +
+  location.href = "https://accounts.spotify.com/authorize?" +
     new URLSearchParams({
       client_id: CLIENT_ID,
       response_type: "code",
       redirect_uri: REDIRECT,
-      scope: "user-library-read user-library-modify",
+      scope: SCOPES,
       code_challenge_method: "S256",
       code_challenge: challenge,
       state
@@ -442,20 +396,13 @@ async function connectSpotify() {
 
 async function spotifyCallback() {
   const params = new URLSearchParams(location.search);
-
-  if (!params.has("code") && !params.has("error")) {
-    return;
-  }
+  if (!params.has("code") && !params.has("error")) return;
 
   history.replaceState({}, "", location.pathname);
 
   try {
-    if (params.has("error")) {
-      throw Error(params.get("error"));
-    }
-
-    if (params.get("state") !==
-        sessionStorage.getItem(PREFIX + "state")) {
+    if (params.has("error")) throw Error(params.get("error"));
+    if (params.get("state") !== sessionStorage.getItem(PREFIX + "state")) {
       throw Error("Nieprawidłowy stan logowania");
     }
 
@@ -463,453 +410,307 @@ async function spotifyCallback() {
       "https://accounts.spotify.com/api/token",
       {
         method: "POST",
-        headers: {
-          "Content-Type":
-            "application/x-www-form-urlencoded"
-        },
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body: new URLSearchParams({
           client_id: CLIENT_ID,
           grant_type: "authorization_code",
           code: params.get("code"),
           redirect_uri: REDIRECT,
-          code_verifier:
-            sessionStorage.getItem(PREFIX + "verifier")
+          code_verifier: sessionStorage.getItem(PREFIX + "verifier")
         })
       }
     );
 
     const data = await response.json();
-
-    if (!response.ok) {
-      throw Error(
-        data.error_description || data.error
-      );
-    }
+    if (!response.ok) throw Error(data.error_description || data.error);
 
     spotifyToken = data.access_token;
-
-    sessionStorage.setItem(
-      PREFIX + "token",
-      spotifyToken
-    );
-
+    sessionStorage.setItem(PREFIX + "token", spotifyToken);
     sessionStorage.setItem(
       PREFIX + "expiry",
       String(Date.now() + data.expires_in * 1000)
     );
+    sessionStorage.setItem(PREFIX + "scopes", data.scope || SCOPES);
 
-    updateSpotifyButton();
-
-  } catch (error) {
-    setStatus("Spotify: " + error.message, "error");
+    updateSpotify();
+    await loadPlaylists();
+  } catch (e) {
+    status("Spotify: " + e.message, "error");
   } finally {
-    sessionStorage.removeItem(PREFIX + "state");
     sessionStorage.removeItem(PREFIX + "verifier");
+    sessionStorage.removeItem(PREFIX + "state");
   }
-}
-
-function updateSpotifyButton() {
-  $("spotifyLogin").textContent = spotifyToken
-    ? "Spotify połączone"
-    : "Połącz Spotify";
 }
 
 async function spotifyRequest(path, options = {}) {
   if (!spotifyToken) throw Error("Połącz Spotify.");
 
-  const expiry = Number(
-    sessionStorage.getItem(PREFIX + "expiry") || 0
-  );
-
+  const expiry = Number(sessionStorage.getItem(PREFIX + "expiry") || 0);
   if (expiry && Date.now() >= expiry) {
-    spotifyToken = "";
-    sessionStorage.removeItem(PREFIX + "token");
-    updateSpotifyButton();
-    throw Error("Sesja Spotify wygasła.");
+    disconnect();
+    throw Error("Sesja wygasła. Połącz Spotify ponownie.");
   }
 
   const cooldown = Number(
-    localStorage.getItem(
-      "taster_spotify_cooldown_v25"
-    ) || 0
+    localStorage.getItem("taster_spotify_cooldown_v25") || 0
   );
+  if (cooldown > Date.now()) throw Error("Spotify: limit zapytań.");
 
-  if (cooldown > Date.now()) {
-    throw Error("Spotify ograniczyło zapytania.");
-  }
-
-  const response = await fetch(
-    "https://api.spotify.com/v1" + path,
-    {
-      ...options,
-      headers: {
-        Authorization: "Bearer " + spotifyToken,
-        ...(options.headers || {})
-      }
+  const response = await fetch("https://api.spotify.com/v1" + path, {
+    ...options,
+    headers: {
+      Authorization: "Bearer " + spotifyToken,
+      ...(options.headers || {})
     }
-  );
+  });
 
   if (response.status === 429) {
-    const retry = Number(
-      response.headers.get("Retry-After")
-    );
-
-    const delay =
-      Number.isFinite(retry) && retry > 0
-        ? retry * 1000
-        : 60000;
-
+    const retry = Number(response.headers.get("Retry-After"));
     localStorage.setItem(
       "taster_spotify_cooldown_v25",
-      String(Date.now() + delay)
+      String(Date.now() + (retry > 0 ? retry * 1000 : 60000))
     );
-
-    throw Error("Limit Spotify 429.");
+    throw Error("Spotify ograniczyło liczbę zapytań.");
   }
 
   if (response.status === 401) {
-    spotifyToken = "";
-    sessionStorage.removeItem(PREFIX + "token");
-    updateSpotifyButton();
+    disconnect();
     throw Error("Połącz Spotify ponownie.");
   }
 
-  if (!response.ok) {
-    throw Error("Spotify HTTP " + response.status);
-  }
-
+  if (!response.ok) throw Error("Spotify HTTP " + response.status);
   if (response.status === 204) return null;
   return response.json();
 }
 
-async function resolveSpotify(track) {
-  const k = key(track);
-
-  if (spotifyCache.has(k)) {
-    return spotifyCache.get(k);
+$("spotifyLogin").onclick = () => {
+  if (spotifyToken) {
+    disconnect();
+    status("Rozłączono Spotify.");
+  } else {
+    connectSpotify();
   }
+};
+updateSpotify();
 
-  const query = new URLSearchParams({
-    q:`track:"${track.name.replace(/"/g, "")}" artist:"${track.artist.replace(/"/g, "")}"`,
-    type: "track",
-    limit: "10"
-  });
+// PLAYLISTY
 
-  const data = await spotifyRequest(
-    "/search?" + query
-  );
+async function loadPlaylists() {
+  if (!spotifyToken) return;
 
-  const match = (data.tracks?.items || []).find(item =>
-    norm(item.name) === norm(track.name) &&
-    item.artists?.some(
-      artist => norm(artist.name) === norm(track.artist)
-    )
-  );
-
-  if (!match) {
-    throw Error("Nie znaleziono utworu w Spotify.");
-  }
-
-  spotifyCache.set(k, match);
-  return match;
-}
-
-function spotifySearchURL(track) {
-  return "https://open.spotify.com/search/" +
-    encodeURIComponent(
-      track.artist + " " + track.name
-    );
-}
-
-async function openSpotify(track) {
-  const tab = window.open("about:blank", "_blank");
+  const select = $("playlistSelect");
+  const previous = select.value;
+  $("playlistStatus").textContent = "Pobieram playlisty...";
 
   try {
-    if (!spotifyToken) {
-      throw Error("Brak połączenia");
+    const all = [];
+    for (let offset = 0; offset < 200; offset += 50) {
+      const data = await spotifyRequest(
+        "/me/playlists?" +
+        new URLSearchParams({limit: "50", offset: String(offset)})
+      );
+      all.push(...(data.items || []));
+      if (!data.next) break;
     }
 
-    const found = await resolveSpotify(track);
+    playlists = all.filter(p => p?.id);
+    select.replaceChildren();
 
-    const url =
-      found.external_urls?.spotify ||
-      "https://open.spotify.com/track/" + found.id;
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = "Bez playlisty";
+    select.append(none);
 
-    if (tab) tab.location.replace(url);
-    else location.href = url;
+    for (const p of playlists) {
+      const option = document.createElement("option");
+      option.value = p.id;
+      const count = p.items?.total ?? p.tracks?.total;
+      option.textContent = p.name +
+        (Number.isFinite(count) ? ` (${count})` : "");
+      select.append(option);
+    }
 
-  } catch {
-    const url = spotifySearchURL(track);
+    if (playlists.some(p => p.id === previous)) select.value = previous;
 
-    if (tab) tab.location.replace(url);
-    else location.href = url;
+    $("playlistStatus").textContent =
+      `Dostępnych playlist: ${playlists.length}.`;
+  } catch (e) {
+    $("playlistStatus").textContent =
+      "Nie udało się pobrać playlist: " + e.message;
   }
 }
 
-async function toggleSpotify(track) {
+async function loadPlaylistTracks(id) {
+  if (playlistCache.has(id)) return playlistCache.get(id);
+
+  const results = [];
+  for (let offset = 0; offset < 100; offset += 50) {
+    const params = new URLSearchParams({
+      limit: "50", offset: String(offset)
+    });
+
+    let data;
+    try {
+      data = await spotifyRequest(
+        `/playlists/${encodeURIComponent(id)}/items?${params}`
+      );
+    } catch (e) {
+      if (!String(e.message).includes("404")) throw e;
+      data = await spotifyRequest(
+        `/playlists/${encodeURIComponent(id)}/tracks?${params}`
+      );
+    }
+
+    for (const item of data.items || []) {
+      const t = item.item || item.track;
+      if (!t?.name || !t.artists?.length || t.is_local) continue;
+      results.push({
+        artist: t.artists[0].name,
+        name: t.name
+      });
+    }
+    if (!data.next) break;
+  }
+
+  const unique = [...new Map(
+    results.map(t => [trackKey(t), t])
+  ).values()];
+
+  playlistCache.set(id, unique);
+  return unique;
+}
+
+function sampleTracks(items, count = 12) {
+  if (items.length <= count) return items;
+  return Array.from({length: count}, (_, i) =>
+    items[Math.round(i * (items.length - 1) / (count - 1))]
+  );
+}
+
+async function buildPlaylistQuery(id, description) {
+  const playlist = playlists.find(p => p.id === id);
+  const all = await loadPlaylistTracks(id);
+  if (!all.length) throw Error("Brak dostępnych utworów w playliście.");
+
+  playlistKeys = new Set(all.map(trackKey));
+  const sample = sampleTracks(all);
+
+  const header = [
+    "Znajdź nowe utwory pasujące brzmieniem do mojej playlisty.",
+    "Playlista: " + playlist.name,
+    "Utwory referencyjne:"
+  ];
+
+  const tail = [
+    "Preferencje: " + (description || "Najlepsze podobieństwo muzyczne."),
+    "Nie proponuj utworów z playlisty."
+  ];
+
+  const chosen = [];
+  for (const t of sample) {
+    const line = `${t.artist} - ${t.name}`;
+    const test = [...header, ...chosen, line, ...tail].join("\n");
+    if (test.length > 1100) break;
+    chosen.push(line);
+  }
+
+  return [...header, ...chosen, ...tail].join("\n").slice(0, 1200);
+}
+
+$("refreshPlaylists").onclick = loadPlaylists;
+
+$("playlistSelect").onchange = async () => {
+  const id = $("playlistSelect").value;
+  if (!id) {
+    $("playlistStatus").textContent = "Wyszukiwanie bez playlisty.";
+    return;
+  }
+  $("playlistStatus").textContent = "Odczytuję utwory...";
+  try {
+    const items = await loadPlaylistTracks(id);
+    $("playlistStatus").textContent =
+      `Odczytano ${items.length} utworów. Gotowe do analizy.`;
+  } catch (e) {
+    $("playlistStatus").textContent = e.message;
+  }
+};
+
+// SPOTIFY — UTWORY
+
+async function resolveSpotify(t) {
+  const k = trackKey(t);
+  if (spotifyCache.has(k)) return spotifyCache.get(k);
+
+  const q = new URLSearchParams({
+    q: `${t.artist} ${t.name}`,
+    type: "track",
+    limit: "15"
+  });
+
+  const data = await spotifyRequest("/search?" + q);
+  const found = (data.tracks?.items || []).find(x =>
+    norm(x.name) === norm(t.name) &&
+    x.artists?.some(a => norm(a.name) === norm(t.artist))
+  );
+
+  if (!found) throw Error("Nie znaleziono w Spotify.");
+  spotifyCache.set(k, found);
+  return found;
+}
+
+async function openSpotify(t) {
+  const tab = window.open("about:blank", "_blank");
+  let url = "https://open.spotify.com/search/" +
+    encodeURIComponent(t.artist + " " + t.name);
+
+  try {
+    if (spotifyToken) {
+      const found = await resolveSpotify(t);
+      url = found.external_urls?.spotify || url;
+    }
+  } catch {}
+
+  if (tab) tab.location.replace(url);
+  else location.href = url;
+}
+
+async function toggleSpotify(t) {
   if (!spotifyToken) {
     await connectSpotify();
     return;
   }
 
-  const found = await resolveSpotify(track);
+  const found = await resolveSpotify(t);
   const uri = "spotify:track:" + found.id;
-  const k = key(track);
+  const k = trackKey(t);
 
   const contains = await spotifyRequest(
-    "/me/library/contains?" +
-    new URLSearchParams({uris: uri})
+    "/me/library/contains?" + new URLSearchParams({uris: uri})
   );
-
-  const saved = !!contains?.[0];
+  const isSaved = !!contains?.[0];
 
   await spotifyRequest(
-    "/me/library?" +
-    new URLSearchParams({uris: uri}),
-    {method: saved ? "DELETE" : "PUT"}
+    "/me/library?" + new URLSearchParams({uris: uri}),
+    {method: isSaved ? "DELETE" : "PUT"}
   );
 
-  if (saved) spotifySaved.delete(k);
+  if (isSaved) spotifySaved.delete(k);
   else spotifySaved.add(k);
-
   save("spotifySaved", [...spotifySaved]);
   renderPage();
 }
 
-$("spotifyLogin").onclick = () => {
-  if (spotifyToken) {
-    spotifyToken = "";
-    sessionStorage.removeItem(PREFIX + "token");
-    updateSpotifyButton();
-  } else {
-    connectSpotify();
-  }
-};
-
-updateSpotifyButton();
-spotifyCallback();
-
-// OKŁADKI
-
-function cleanTitle(value) {
-  return norm(
-    String(value || "")
-      .replace(
-        /\((?:feat|ft|featuring|remaster|remastered)[^)]*\)/ig,
-        ""
-      )
-      .replace(
-        /\[(?:feat|ft|featuring|remaster|remastered)[^\]]*\]/ig,
-        ""
-      )
-  );
-}
-
-function artworkURL(url) {
-  return String(url || "")
-    .replace(/100x100bb/ig, "600x600bb");
-}
-
-function titleScore(track, item) {
-  const a = norm(track.artist);
-  const b = norm(item.artistName);
-  const x = cleanTitle(track.name);
-  const y = cleanTitle(item.trackName);
-
-  const artistOK =
-    a === b ||
-    b.startsWith(a + " ") ||
-    a.startsWith(b + " ");
-
-  if (!artistOK) return -1;
-  if (x === y) return 100;
-  if (y.startsWith(x + " ")) return 85;
-  if (x.startsWith(y + " ")) return 80;
-  return -1;
-}
-
-async function appleSearch(term, country) {
-  const params = new URLSearchParams({
-    term,
-    media: "music",
-    entity: "song",
-    country,
-    limit: "50"
-  });
-
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(), 5000
-  );
-
-  try {
-    const response = await fetch(
-      "https://itunes.apple.com/search?" + params,
-      {signal: controller.signal}
-    );
-
-    if (!response.ok) return [];
-    const data = await response.json();
-    return data.results || [];
-
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function findCover(track) {
-  if (track.album?.artwork) {
-    return track.album.artwork;
-  }
-
-  const searches = [
-    [track.artist + " " + track.name, "US"],
-    [track.artist + " " + track.name, "PL"],
-    [track.name + " " + track.artist, "US"],
-    [track.name + " " + track.artist, "PL"]
-  ];
-
-  for (const [term, country] of searches) {
-    const results = await appleSearch(term, country);
-
-    const match = results
-      .map(item => ({
-        item,
-        score: titleScore(track, item)
-      }))
-      .filter(x => x.score >= 80)
-      .sort((a, b) => b.score - a.score)[0];
-
-    if (match?.item?.artworkUrl100) {
-      return match.item.artworkUrl100;
-    }
-  }
-
-  return null;
-}
-
-async function getCover(track) {
-  const k = key(track);
-
-  if (coverCache.has(k)) {
-    return coverCache.get(k);
-  }
-
-  const cached = read("cover_" + k, null);
-
-  if (cached?.expires > Date.now()) {
-    return cached.data?.artwork || null;
-  }
-
-  const promise = findCover(track)
-    .then(url => {
-      if (url) {
-        save("cover_" + k, {
-          expires: Date.now() + 30 * 86400000,
-          data: {artwork: url}
-        });
-      }
-      return url;
-    })
-    .catch(() => null);
-
-  coverCache.set(k, promise);
-  return promise;
-}
-
-function setCover(container, url) {
-  if (!url) return;
-
-  const img = document.createElement("img");
-  img.alt = "Okładka albumu";
-  img.loading = "lazy";
-
-  const upgraded = artworkURL(url);
-  let fallback = false;
-
-  img.onerror = () => {
-    if (!fallback && upgraded !== url) {
-      fallback = true;
-      img.src = url;
-    } else {
-      container.textContent = "♫";
-    }
-  };
-
-  img.src = upgraded;
-  container.replaceChildren(img);
-}
-
 // WYNIKI
 
-function combinedTracks() {
-  const map = new Map();
-
-  for (const track of [...aiTracks, ...quickTracks]) {
-    if (!track?.artist || !track?.name) continue;
-
-    const k = key(track);
-
-    if (!map.has(k)) {
-      map.set(k, {...track});
-    } else {
-      const old = map.get(k);
-
-      if (track.aiFit != null) {
-        old.aiFit = track.aiFit;
-        old.obscurity = track.obscurity;
-        old.rank = track.rank;
-        old.verified = track.verified;
-      }
-
-      if (!old.album && track.album) {
-        old.album = track.album;
-      }
-    }
-  }
-
-  return [...map.values()]
-    .filter(track => {
-      if (rejected.has(key(track))) return false;
-      if (playlistKeys.has(key(track))) return false;
-
-      if (reference &&
-          key(track) ===
-            norm(reference.artist) + "|" +
-            norm(reference.title)) {
-        return false;
-      }
-
-      return !excluded.some(
-        artist => norm(artist) === norm(track.artist)
-      );
-    })
-    .sort((a, b) => {
-      const aAI = a.aiFit != null;
-      const bAI = b.aiFit != null;
-
-      if (aAI !== bAI) return aAI ? -1 : 1;
-
-      return (b.rank || 0) - (a.rank || 0);
-    });
+function visibleTracks() {
+  return tracks.filter(t => {
+    if (rejected.has(trackKey(t))) return false;
+    if (playlistKeys.has(trackKey(t))) return false;
+    return !excluded.some(a => norm(a) === norm(t.artist));
+  });
 }
 
-function rebuild(reset = false) {
-  displayed = combinedTracks();
-  if (reset) page = 0;
-
-  const pages = Math.ceil(displayed.length / PAGE_SIZE);
-  page = Math.min(page, Math.max(0, pages - 1));
-
-  $("resultsSection").hidden = !displayed.length;
-  renderPage();
-}
-
-function createCard(track, index, currentGeneration) {
-  const k = key(track);
-
+function createCard(t, index) {
   const card = document.createElement("article");
   card.className = "track";
 
@@ -917,41 +718,31 @@ function createCard(track, index, currentGeneration) {
   cover.className = "cover";
   cover.textContent = "♫";
 
+  if (t.album?.artwork) {
+    const img = document.createElement("img");
+    img.src = t.album.artwork;
+    img.alt = "Okładka albumu";
+    img.loading = "lazy";
+    img.onerror = () => {
+      cover.textContent = "♫";
+    };
+    cover.replaceChildren(img);
+  }
+
   const body = document.createElement("div");
   body.className = "track-body";
 
   const title = document.createElement("div");
   title.className = "track-title";
-  title.textContent = `${index + 1}. ${track.name}`;
+  title.textContent = `${index + 1}. ${t.name}`;
 
   const artist = document.createElement("div");
   artist.className = "artist";
-  artist.textContent = track.artist;
+  artist.textContent = t.artist;
 
   const rating = document.createElement("div");
   rating.className = "rating";
-
-  const value = track.aiFit != null
-    ? track.aiFit
-    : track.score;
-
-  rating.textContent =
-    Math.round(Number(value) || 0) + "/100";
-
-  const verification = document.createElement("div");
-  verification.className = "verify";
-
-  if (track.aiFit != null) {
-    if (track.verified) {
-      verification.textContent = "Potwierdzony w Apple Music";
-    } else {
-      verification.textContent =
-        "Niepotwierdzony w katalogu — sprawdź w Spotify";
-      verification.classList.add("unconfirmed");
-    }
-  } else {
-    verification.textContent = "Propozycja Last.fm";
-  }
+  rating.textContent = `${Math.round(t.score ?? t.aiFit ?? 0)}/100`;
 
   const actions = document.createElement("div");
   actions.className = "actions";
@@ -959,383 +750,204 @@ function createCard(track, index, currentGeneration) {
   const message = document.createElement("div");
   message.className = "message";
 
-  function button(label, callback, className = "") {
+  function addButton(label, callback, cls = "") {
     const b = document.createElement("button");
     b.textContent = label;
-    b.className = className;
-
+    b.className = cls;
     b.onclick = async () => {
       b.disabled = true;
-
       try {
         await callback();
-      } catch (error) {
-        message.textContent = error.message;
+      } catch (e) {
+        message.textContent = e.message;
       } finally {
         b.disabled = false;
       }
     };
-
     actions.append(b);
-    return b;
   }
 
-  button("Otwórz Spotify", () => openSpotify(track));
+  addButton("Otwórz Spotify", () => openSpotify(t));
 
-  button(
-    spotifySaved.has(k)
-      ? "♥ Spotify"
-      : "♡ Polub w Spotify",
-    () => toggleSpotify(track),
-    spotifySaved.has(k) ? "good" : ""
+  addButton(
+    spotifySaved.has(trackKey(t)) ? "♥ Spotify" : "♡ Polub w Spotify",
+    () => toggleSpotify(t),
+    spotifySaved.has(trackKey(t)) ? "good" : ""
   );
 
-  button(
-    liked.has(k) ? "Pasuje ✓" : "Pasuje",
+  addButton(
+    liked.has(trackKey(t)) ? "Pasuje ✓" : "Pasuje",
     () => {
-      liked.add(k);
-      rejected.delete(k);
+      liked.add(trackKey(t));
+      rejected.delete(trackKey(t));
       save("liked", [...liked]);
       save("rejected", [...rejected]);
-      rebuild();
+      renderPage();
     },
-    liked.has(k) ? "good" : ""
+    liked.has(trackKey(t)) ? "good" : ""
   );
 
-  button(
-    "Nie pasuje",
-    () => {
-      rejected.add(k);
-      liked.delete(k);
-      save("rejected", [...rejected]);
-      save("liked", [...liked]);
-      rebuild();
-    },
-    "bad"
-  );
+  addButton("Nie pasuje", () => {
+    rejected.add(trackKey(t));
+    liked.delete(trackKey(t));
+    save("rejected", [...rejected]);
+    save("liked", [...liked]);
+    renderPage();
+  }, "bad");
 
-  body.append(
-    title, artist, rating, verification, actions, message
-  );
+  body.append(title, artist, rating, actions, message);
   card.append(cover, body);
-
-  getCover(track).then(url => {
-    if (!url ||
-        currentGeneration !== generation ||
-        !card.isConnected) return;
-
-    setCover(cover, url);
-  }).catch(() => {});
-
   return card;
 }
 
-// PAGINACJA
-
 function renderPage() {
+  const all = visibleTracks();
+  const pages = Math.ceil(all.length / PAGE_SIZE);
+  page = Math.min(page, Math.max(0, pages - 1));
+
   const start = page * PAGE_SIZE;
-  const items = displayed.slice(start, start + PAGE_SIZE);
+  const items = all.slice(start, start + PAGE_SIZE);
 
+  $("resultsSection").hidden = !all.length;
   $("tracks").replaceChildren();
-
-  items.forEach((track, index) => {
-    $("tracks").append(
-      createCard(track, start + index, generation)
-    );
-  });
+  items.forEach((t, i) =>
+    $("tracks").append(createCard(t, start + i))
+  );
 
   $("counter").textContent =
-    `${items.length ? start + 1 : 0}–${
-      start + items.length
-    } z ${displayed.length}`;
+    `${all.length ? start + 1 : 0}–${start + items.length} z ${all.length}`;
 
-  const pages = Math.ceil(displayed.length / PAGE_SIZE);
   const nav = $("pagination");
   nav.replaceChildren();
 
   if (pages <= 1) return;
 
-  function navButton(text, target, active = false) {
+  function addNav(label, target, active = false) {
     const b = document.createElement("button");
-    b.textContent = text;
+    b.textContent = label;
     b.className = active ? "active" : "";
     b.disabled = active;
-
     b.onclick = () => {
       page = target;
       renderPage();
-
       $("resultsSection").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
+        behavior: "smooth", block: "start"
       });
     };
-
     nav.append(b);
   }
 
-  if (page > 0) navButton("←", page - 1);
+  if (page > 0) addNav("←", page - 1);
 
-  const from = Math.max(0, page - 2);
-  const to = Math.min(pages, from + 5);
-
-  for (let p = from; p < to; p++) {
-    navButton(String(p + 1), p, p === page);
+  const first = Math.max(0, Math.min(page - 2, pages - 5));
+  for (let i = first; i < Math.min(pages, first + 5); i++) {
+    addNav(String(i + 1), i, i === page);
   }
 
-  if (page < pages - 1) navButton("→", page + 1);
+  if (page < pages - 1) addNav("→", page + 1);
 }
 
-// CACHE
-
-function searchCacheKey(query, selectedMode) {
-  return norm(query) + "|" + selectedMode;
-}
-
-async function requestPhase(
-  query, selectedMode, phase, timeout
-) {
-  const cacheKey =
-    "cache36_" + phase + "_" +
-    searchCacheKey(query, selectedMode);
-
-  const cached = read(cacheKey, null);
-
-  if (cached?.expires > Date.now()) {
-    return cached.data;
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(), timeout
-  );
-
-  try {
-    const response = await fetch(
-      "/api/discover?" +
-      new URLSearchParams({
-        q: query,
-        mode: selectedMode,
-        phase
-      }),
-      {signal: controller.signal}
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || data.status !== "ok") {
-      throw Error(
-        data.error || `HTTP ${response.status}`
-      );
-    }
-
-    save(cacheKey, {
-      expires: Date.now() +
-        (phase === "ai" ? 86400000 : 3600000),
-      data
-    });
-
-    return data;
-
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// LISTA UTWORÓW
-
-function preparePlaylist(text) {
-  const tracks = [];
-
-  for (const line of String(text || "").split(/\r?\n/)) {
-    const match = line.trim().match(
-      /^(.+?)\s+[-–—]\s+(.+)$/
-    );
-
-    if (!match) continue;
-
-    tracks.push({
-      artist: match[1].trim(),
-      name: match[2].trim()
-    });
-  }
-
-  const unique = [...new Map(
-    tracks.map(t => [key(t), t])
-  ).values()];
-
-  playlistKeys = new Set(unique.map(key));
-
-  return unique.slice(0, 15);
-}
-
-function buildQuery(userText, playlistText) {
-  if (!playlistText.trim()) {
-    playlistKeys = new Set();
-    return userText.trim();
-  }
-
-  const tracks = preparePlaylist(playlistText);
-
-  if (!tracks.length) {
-    throw Error(
-      "Wpisz utwory w formacie Wykonawca - Tytuł."
-    );
-  }
-
-  const lines = [
-    "Znajdź nowe utwory o podobnym brzmieniu do tej listy:",
-    ...tracks.map(t => t.artist + " - " + t.name)
-  ];
-
-  if (userText.trim()) {
-    lines.push(
-      "Dodatkowe preferencje: " + userText.trim()
-    );
-  }
-
-  lines.push("Nie powtarzaj utworów z listy.");
-
-  // Backend przyjmuje 1600 znaków.
-  return lines.join("\n").slice(0, 1500);
-}
-
-// WYSZUKIWANIE
+// JEDNO WYSZUKIWANIE — LAST.FM -> GROQ -> RANKING
 
 async function discover() {
-  const userText = $("query").value.trim();
-  const playlistText = $("playlistText").value.trim();
+  const description = $("query").value.trim();
+  const playlistId = $("playlistSelect").value;
 
-  if (!userText && !playlistText) {
-    setStatus(
-      "Wpisz utwór, opisz klimat lub podaj listę.",
-      "error"
-    );
-    return;
-  }
-
-  let query;
-
-  try {
-    query = buildQuery(userText, playlistText);
-  } catch (error) {
-    setStatus(error.message, "error");
+  if (!description && !playlistId) {
+    status("Podaj utwór, opisz klimat lub wybierz playlistę.", "error");
     return;
   }
 
   const id = ++generation;
-  const selectedMode = mode;
-
-  const first = query.split(/\r?\n/)[0].trim();
-  const match = playlistText
-    ? null
-    : first.match(/^(.+?)\s+[-–—]\s+(.+)$/);
-
-  reference = match
-    ? {artist: match[1].trim(), title: match[2].trim()}
-    : null;
-
-  quickTracks = [];
-  aiTracks = [];
-  displayed = [];
-  page = 0;
-
-  $("tracks").replaceChildren();
-  $("pagination").replaceChildren();
-  $("resultsSection").hidden = true;
   $("discover").disabled = true;
+  $("resultsSection").hidden = true;
+  tracks = [];
+  page = 0;
+  playlistKeys = new Set();
 
-  setStatus("Szukam dopasowanych utworów...");
+  try {
+    let query = description;
 
-  let aiFinished = false;
-  const isTrack = !!match;
-
-  const aiPromise = requestPhase(
-    query, selectedMode, "ai", 35000
-  ).then(data => {
-    if (id !== generation) return;
-
-    aiTracks = data.tracks || [];
-    aiFinished = true;
-    rebuild(true);
-
-    if (aiTracks.length) {
-      setStatus(
-        `Znaleziono ${aiTracks.length} propozycji AI.`,
-        "success"
-      );
-    } else if (!quickTracks.length) {
-      setStatus(
-        "AI nie znalazło propozycji.",
-        "error"
-      );
+    if (playlistId) {
+      status("Przygotowuję utwory z playlisty...");
+      query = await buildPlaylistQuery(playlistId, description);
     }
 
-  }).catch(error => {
     if (id !== generation) return;
 
-    aiFinished = true;
+    status("Last.fm analizuje podobne utwory. Następnie Groq przygotuje wspólny ranking...");
 
-    if (quickTracks.length) {
-      setStatus(
-        "Rekomendacje AI chwilowo niedostępne. " +
-        "Pokazuję wyniki Last.fm.",
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 55000);
+
+    let data;
+    try {
+      const response = await fetch(
+        "/api/discover?" + new URLSearchParams({
+          q: query,
+          mode
+        }),
+        {signal: controller.signal}
+      );
+
+      data = await response.json();
+
+      if (!response.ok || data.status !== "ok") {
+        throw Error(data.error || `HTTP ${response.status}`);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (id !== generation) return;
+
+    tracks = data.tracks || [];
+    renderPage();
+
+    if (tracks.length) {
+      status(
+        `Gotowe. ${tracks.length} zweryfikowanych utworów, ` +
+        "posortowanych według wspólnego dopasowania.",
         "success"
       );
     } else {
-      setStatus(
-        "Błąd rekomendacji: " + error.message,
-        "error"
-      );
+      status("Nie znaleziono potwierdzonych utworów.", "error");
     }
-  });
 
-  let quickPromise = Promise.resolve();
-
-  // Last.fm uruchamiamy tylko dla
-  // konkretnego utworu, nie dla opisów.
-  if (isTrack) {
-    quickPromise = requestPhase(
-      query, selectedMode, "quick", 16000
-    ).then(data => {
-      if (id !== generation) return;
-
-      quickTracks = data.tracks || [];
-      rebuild(!aiTracks.length);
-
-      if (!aiFinished) {
-        setStatus(
-          "Znalazłem pierwsze propozycje. " +
-          "Czekam na rekomendacje AI...",
-          "success"
-        );
-      }
-
-    }).catch(() => {
-      if (id !== generation) return;
-
-      if (!aiFinished) {
-        setStatus("Sprawdzam rekomendacje AI...");
-      }
-    });
-  }
-
-  await Promise.allSettled([aiPromise, quickPromise]);
-
-  if (id !== generation) return;
-
-  $("discover").disabled = false;
-
-  if (displayed.length) {
-    setStatus(
-      `Znaleziono ${displayed.length} utworów.`,
-      "success"
-    );
+  } catch (e) {
+    if (id !== generation) return;
+    status("Błąd wyszukiwania: " + e.message, "error");
+  } finally {
+    if (id === generation) $("discover").disabled = false;
   }
 }
 
 $("discover").onclick = discover;
 
+// START
+
+(async () => {
+  await spotifyCallback();
+
+  if (!spotifyToken) return;
+
+  const expiry = Number(
+    sessionStorage.getItem(PREFIX + "expiry") || 0
+  );
+  if (expiry && Date.now() >= expiry) {
+    disconnect();
+    return;
+  }
+
+  const scopes = sessionStorage.getItem(PREFIX + "scopes") || "";
+  if (!scopes.includes("playlist-read-private")) {
+    $("playlistStatus").textContent =
+      "Rozłącz Spotify i połącz ponownie, aby uzyskać dostęp do playlist.";
+    return;
+  }
+
+  await loadPlaylists();
+})();
 </script>
 </body>
 </html>
