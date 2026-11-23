@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<title>Taster 1.2</title>
+<title>Taster 1.3</title>
 <style>
 :root{
   color-scheme:dark;
@@ -40,14 +40,8 @@ h1 small{
   color:var(--muted);
   letter-spacing:0;
 }
-h2{
-  font-size:21px;
-  margin:32px 0 14px;
-}
-h3{
-  font-size:15px;
-  margin:0 0 12px;
-}
+h2{font-size:21px;margin:32px 0 14px}
+h3{font-size:15px;margin:0 0 12px}
 p{line-height:1.5}
 .muted,.status{color:var(--muted)}
 .status{
@@ -55,7 +49,6 @@ p{line-height:1.5}
   overflow-wrap:anywhere;
 }
 .error{color:#ff8585}
-.success{color:#87dca4}
 .panel,.track{
   background:var(--panel);
   border:1px solid var(--border);
@@ -63,7 +56,7 @@ p{line-height:1.5}
   padding:18px;
   margin:13px 0;
 }
-button,input,textarea,select{font:inherit}
+button,input,textarea{font:inherit}
 button{
   background:var(--accent);
   color:white;
@@ -99,7 +92,7 @@ button:disabled{
   align-items:center;
   flex-wrap:wrap;
 }
-input[type=text],textarea,select{
+input[type=text],textarea{
   width:100%;
   display:block;
   color:white;
@@ -109,7 +102,7 @@ input[type=text],textarea,select{
   padding:14px;
   outline:none;
 }
-input:focus,textarea:focus,select:focus{
+input:focus,textarea:focus{
   border-color:var(--accent);
 }
 textarea{
@@ -161,10 +154,7 @@ label{font-size:14px}
   flex-shrink:0;
   background:#29292f;
 }
-.track-body{
-  flex:1;
-  min-width:0;
-}
+.track-body{flex:1;min-width:0}
 .track-title{
   font-size:16px;
   font-weight:750;
@@ -197,38 +187,23 @@ label{font-size:14px}
   font-size:12px;
   font-weight:700;
 }
-.spotify-link:hover{border-color:var(--accent)}
 .page-info{
   color:var(--muted);
   text-align:center;
   font-size:13px;
 }
-.info{
+.info,.section-note{
   font-size:12px;
   color:var(--muted);
-  margin-top:20px;
+  margin-top:15px;
 }
-.tip{
-  background:#111114;
-  border:1px solid #34343b;
-  border-radius:12px;
-  padding:13px;
-  margin-top:12px;
-  font-size:13px;
-  color:#c9c9d0;
-  line-height:1.6;
-}
-.tip strong{color:white}
 .mode-grid{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:9px;
   margin-top:12px;
 }
-.mode{
-  display:block;
-  cursor:pointer;
-}
+.mode{display:block;cursor:pointer}
 .mode input{
   position:absolute;
   opacity:0;
@@ -237,7 +212,7 @@ label{font-size:14px}
 }
 .mode-box{
   display:block;
-  padding:13px 8px;
+  padding:13px 6px;
   border:1px solid var(--border);
   background:#202024;
   border-radius:12px;
@@ -248,7 +223,6 @@ label{font-size:14px}
 .mode input:checked+.mode-box{
   background:#351315;
   border-color:var(--accent);
-  color:white;
 }
 .mode input:focus-visible+.mode-box{
   outline:2px solid white;
@@ -256,11 +230,6 @@ label{font-size:14px}
 .mode-desc{
   color:var(--muted);
   font-size:12px;
-  margin:10px 0 0;
-}
-.section-note{
-  font-size:13px;
-  color:var(--muted);
 }
 details{
   margin-top:13px;
@@ -273,6 +242,16 @@ summary{
   font-weight:650;
   font-size:13px;
 }
+.tip{
+  background:#111114;
+  border:1px solid #34343b;
+  border-radius:12px;
+  padding:13px;
+  margin-top:12px;
+  font-size:13px;
+  color:#c9c9d0;
+  line-height:1.6;
+}
 .example{
   display:block;
   width:100%;
@@ -284,15 +263,8 @@ summary{
   font-weight:500;
   line-height:1.5;
 }
-.warning{
-  border-left:3px solid var(--accent);
-  padding-left:12px;
-  color:#d3b9b9;
-  font-size:12px;
-  margin-top:12px;
-}
 @media(max-width:400px){
-  .mode-box{font-size:11px;padding:12px 4px}
+  .mode-box{font-size:11px;padding:12px 3px}
   .cover{width:65px;height:65px}
   .track{padding:13px;gap:10px}
   .actions{gap:6px}
@@ -305,7 +277,7 @@ summary{
 <main>
 
 <header>
-  <h1>Tas<span>ter</span> <small>1.2</small></h1>
+  <h1>Taste<span>r</span> <small>1.3</small></h1>
   <p class="muted">
     Odkrywaj muzykę dopasowaną do Twojego gustu.
   </p>
@@ -317,7 +289,7 @@ summary{
   </div>
   <p id="status" class="status" role="status">
     Połącz Spotify, aby wyszukiwać utwory.
-    Analiza playlist jest opcjonalna.
+    Playlisty są opcjonalne.
   </p>
 </section>
 
@@ -328,140 +300,94 @@ summary{
       Opcjonalnie zaznacz playlisty, z których
       Taster ma poznawać Twój gust.
     </p>
-
     <div id="playlistList"></div>
-
     <button id="analyze" class="full">
       Analizuj playlisty
     </button>
-
     <button id="reload" class="secondary full">
       Odśwież playlisty
     </button>
-
-    <p id="analysisStatus"
-       class="status"
-       role="status"></p>
-
+    <p id="analysisStatus" class="status" role="status"></p>
     <div id="taste"></div>
   </div>
 
   <h2>02 / Wykluczeni wykonawcy</h2>
   <div class="panel">
     <label for="excluded">
-      Wykonawcy do wykluczenia
+      Wykonawcy do wykluczenia (oddziel przecinkami)
     </label>
-
-    <input
-      id="excluded"
-      type="text"
-      autocomplete="off"
-    >
-
-    <p class="section-note">
-      Oddzielaj wykonawców przecinkami.
-      Lista jest zapisywana osobno dla każdego
-      konta Spotify.
-    </p>
-
-    <button id="saveExcluded"
-            class="secondary full">
+    <input id="excluded" type="text" autocomplete="off">
+    <button id="saveExcluded" class="secondary full">
       Zapisz wykluczenia
     </button>
   </div>
 </section>
 
 <h2>03 / Kierunek odkrywania</h2>
-
 <section class="panel">
   <h3>Jak popularnych wykonawców szukać?</h3>
 
   <div class="mode-grid">
     <label class="mode">
-      <input
-        type="radio"
-        name="discoveryMode"
-        value="underground"
-      >
+      <input type="radio" name="discoveryMode"
+             value="underground">
       <span class="mode-box">Underground</span>
     </label>
-
     <label class="mode">
-      <input
-        type="radio"
-        name="discoveryMode"
-        value="mixed"
-        checked
-      >
+      <input type="radio" name="discoveryMode"
+             value="mixed" checked>
       <span class="mode-box">Mieszane</span>
     </label>
-
     <label class="mode">
-      <input
-        type="radio"
-        name="discoveryMode"
-        value="mainstream"
-      >
+      <input type="radio" name="discoveryMode"
+             value="mainstream">
       <span class="mode-box">Mainstream</span>
     </label>
   </div>
 
-  <p id="modeDescription" class="mode-desc">
-    Mieszanka znanych i mniej popularnych utworów.
-  </p>
+  <p id="modeDescription" class="mode-desc"></p>
 
   <p class="section-note">
-    Tryb popularności jest orientacyjny.
-    Zależy od danych dostępnych w Spotify.
+    Docelowa granica undergroundu: mniej niż
+    500 tys. miesięcznych słuchaczy.
+    Spotify API nie udostępnia tej liczby,
+    dlatego obecny podział jest przybliżeniem
+    na podstawie dostępnych wskaźników
+    popularności utworów. Jeśli wskaźnik jest
+    niedostępny, nie da się wiarygodnie
+    przypisać utworu do grupy.
   </p>
 </section>
 
 <h2>04 / Opisz, czego szukasz</h2>
 
-<textarea
-  id="vibe"
-  autocomplete="off"
-  aria-label="Opis muzyki"
-></textarea>
+<textarea id="vibe" autocomplete="off"
+          aria-label="Opis muzyki"></textarea>
 
 <details>
-  <summary>
-    Jak napisać opis, żeby uzyskać lepsze wyniki?
-  </summary>
-
+  <summary>Jak napisać dobry opis? Przykłady</summary>
   <div class="tip">
-    <strong>Najlepiej podać:</strong>
-    wykonawcę i tytuł utworu, a następnie
-    gatunek, kraj lub klimat muzyki.
-
-    <p>
-      Jeżeli zależy Ci na podobnym brzmieniu,
-      napisz to wprost. Taster rozpozna
-      wskazany utwór, choć dokładna analiza
-      dźwięku wymaga dalszej rozbudowy.
-    </p>
+    Najlepiej podać wykonawcę i tytuł utworu
+    w formacie <strong>Wykonawca - Tytuł</strong>,
+    a potem kraj, gatunek lub klimat.
+    Podobieństwo brzmienia nie jest jeszcze
+    analizowane bezpośrednio z audio.
   </div>
 
   <button class="example" type="button"
-          data-example="Travis Scott - Never Catch Me&#10;Amerykański rap, mroczny klimat, podobna atmosfera">
+    data-example="Travis Scott - Never Catch Me&#10;Amerykański rap, mroczny klimat">
     Travis Scott — Never Catch Me.
     Amerykański rap, mroczny klimat.
   </button>
 
   <button class="example" type="button"
-          data-example="Chilltern Firehouse - fakemink&#10;Brytyjski underground, podobny klimat">
-    Chilltern Firehouse — fakemink.
-    Brytyjski underground.
-  </button>
-
-  <button class="example" type="button"
-          data-example="Polski underground rap&#10;Melodyjne, spokojne utwory">
+    data-example="Polski underground rap&#10;Melodyjne, spokojne utwory">
     Polski underground rap.
     Melodyjne, spokojne utwory.
   </button>
 
   <button class="example" type="button"
-          data-example="Drake - Sacrifices&#10;Amerykański rap, melodyjne brzmienie">
+    data-example="Drake - Sacrifices&#10;Amerykański rap, melodyjne brzmienie">
     Drake — Sacrifices.
     Amerykański rap, melodyjne brzmienie.
   </button>
@@ -471,28 +397,20 @@ summary{
   Odkryj utwory
 </button>
 
-<p id="searchStatus"
-   class="status"
-   role="status"></p>
-
+<p id="searchStatus" class="status" role="status"></p>
 <div id="results"></div>
+<p id="pageInfo" class="page-info" hidden></p>
 
-<p id="pageInfo"
-   class="page-info"
-   hidden></p>
-
-<button id="loadMore"
-        class="outline full"
-        hidden>
-  Pokaż kolejne 10
+<button id="loadMore" class="outline full" hidden>
+  Nowe 10 utworów
 </button>
 
 <p class="info">
-  Taster 1.2 — eksperymentalny silnik
-  odkrywania muzyki. Rekomendacje bazują
-  na dostępnych metadanych i powiązaniach
-  między wykonawcami, a nie na bezpośrednim
-  porównywaniu dźwięku.
+  Taster 1.3 — eksperymentalny silnik
+  rekomendacji. Wyniki opierają się na
+  metadanych i dostępnych powiązaniach
+  wykonawców; podział popularności
+  jest orientacyjny.
 </p>
 
 </main>
@@ -500,19 +418,14 @@ summary{
 <script>
 'use strict';
 
-const CLIENT_ID =
-  '8dccb4e9bb33404a8363f0fe8a2f5675';
-
-const REDIRECT_URI =
-  'https://vibefinder-ecru.vercel.app/';
-
-const SCOPES =
-  'playlist-read-private playlist-read-collaborative';
-
+const CLIENT_ID='8dccb4e9bb33404a8363f0fe8a2f5675';
+const REDIRECT_URI='https://vibefinder-ecru.vercel.app/';
+const SCOPES='playlist-read-private playlist-read-collaborative';
 const STORE='vf03_';
+
 const $=id=>document.getElementById(id);
 
-const norm=value=>String(value||'')
+const norm=x=>String(x||'')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'')
   .toLowerCase()
@@ -520,19 +433,15 @@ const norm=value=>String(value||'')
   .replace(/[^a-z0-9]+/g,' ')
   .trim();
 
-function clean(value){
-  return String(value||'')
-    .replace(/^[\s"'„“”«»]+/g,'')
-    .replace(/[\s"'„“”«».,!?]+$/g,'')
-    .trim();
-}
+const clean=x=>String(x||'')
+  .replace(/^[\s"'„“”«»]+|[\s"'„“”«».,!?]+$/g,'')
+  .trim();
 
-function readRaw(key,fallback){
+function readRaw(key,def){
   try{
-    return JSON.parse(localStorage.getItem(key))
-      ??fallback;
+    return JSON.parse(localStorage.getItem(key))??def;
   }catch{
-    return fallback;
+    return def;
   }
 }
 
@@ -542,49 +451,42 @@ function writeRaw(key,value){
 
 let currentUser=null;
 let playlists=[];
-let candidates=[];
-let page=0;
+let profile=emptyProfile();
+let session=null;
 let busy=false;
 let analyzing=false;
-let searchGeneration=0;
 
-function userPrefix(){
-  if(!currentUser?.id)return null;
-  return STORE+'user_'+currentUser.id+'_';
+function prefix(){
+  return currentUser?.id
+    ?STORE+'user_'+currentUser.id+'_'
+    :null;
 }
 
-function read(key,fallback){
-  const prefix=userPrefix();
-  if(!prefix)return fallback;
-
-  return readRaw(prefix+key,fallback);
+function read(k,d){
+  return prefix()?readRaw(prefix()+k,d):d;
 }
 
-function write(key,value){
-  const prefix=userPrefix();
-  if(!prefix)return;
-  writeRaw(prefix+key,value);
+function write(k,v){
+  if(prefix())writeRaw(prefix()+k,v);
 }
 
-function setStatus(id,message,error=false){
-  const element=$(id);
-  element.textContent=message;
-  element.className='status'+(error?' error':'');
+function setStatus(id,msg,error=false){
+  $(id).textContent=msg;
+  $(id).className='status'+(error?' error':'');
 }
 
-function randomString(length){
-  const bytes=crypto.getRandomValues(
-    new Uint8Array(Math.ceil(length/2))
-  );
-
-  return Array.from(bytes,b=>
-    b.toString(16).padStart(2,'0')
-  ).join('').slice(0,length);
+function randomString(n){
+  return Array.from(
+    crypto.getRandomValues(
+      new Uint8Array(Math.ceil(n/2))
+    ),
+    b=>b.toString(16).padStart(2,'0')
+  ).join('').slice(0,n);
 }
 
-function base64url(buffer){
+function base64url(b){
   return btoa(String.fromCharCode(
-    ...new Uint8Array(buffer)
+    ...new Uint8Array(b)
   ))
   .replace(/\+/g,'-')
   .replace(/\//g,'_')
@@ -601,19 +503,17 @@ function emptyProfile(){
   };
 }
 
-let profile=emptyProfile();
-
-function trackKey(track){
-  return norm(track.name)+'|'+
-    (track.artists||[])
+function trackKey(t){
+  return norm(t.name)+'|'+
+    (t.artists||[])
       .map(a=>norm(a.name))
       .sort()
       .join('|');
 }
 
-function onPlaylist(track){
-  return profile.ids.has(track.id)||
-    profile.keys.has(trackKey(track));
+function onPlaylist(t){
+  return profile.ids.has(t.id)||
+    profile.keys.has(trackKey(t));
 }
 
 function excluded(){
@@ -623,11 +523,9 @@ function excluded(){
     .filter(Boolean);
 }
 
-function blocked(track){
-  const list=excluded();
-
-  return (track.artists||[]).some(a=>
-    list.some(name=>norm(a.name)===name)
+function blocked(t){
+  return (t.artists||[]).some(a=>
+    excluded().includes(norm(a.name))
   );
 }
 
@@ -637,20 +535,6 @@ function rejected(){
 
 function liked(){
   return read('liked',{});
-}
-
-function positiveArtists(){
-  const result=new Map();
-
-  for(const item of Object.values(liked())){
-    for(const artist of item.artists||[]){
-      if(artist.id&&artist.name){
-        result.set(artist.id,artist.name);
-      }
-    }
-  }
-
-  return result;
 }
 
 function saveProfile(){
@@ -664,52 +548,51 @@ function saveProfile(){
 }
 
 function restoreProfile(){
-  const data=read('profile',null);
-  if(!data?.analyzed)return false;
+  const d=read('profile',null);
+  if(!d?.analyzed)return false;
 
   profile={
-    ids:new Set(data.ids||[]),
-    keys:new Set(data.keys||[]),
-    artists:new Map(data.artists||[]),
-    names:new Map(data.names||[]),
-    analyzed:data.analyzed
+    ids:new Set(d.ids||[]),
+    keys:new Set(d.keys||[]),
+    artists:new Map(d.artists||[]),
+    names:new Map(d.names||[]),
+    analyzed:d.analyzed
   };
 
   renderTaste();
   return true;
 }
 
-function resetResults(){
-  candidates=[];
-  page=0;
+function mode(){
+  return document.querySelector(
+    'input[name=discoveryMode]:checked'
+  )?.value||'mixed';
+}
+
+function updateMode(){
+  const d={
+    underground:
+      'Mniej popularne nagrania. Wyniki mogą być ograniczone, gdy Spotify nie udostępnia popularności.',
+    mixed:
+      'Mieszanka popularnych i mniej znanych nagrań.',
+    mainstream:
+      'Priorytet dla popularniejszych utworów.'
+  };
+
+  $('modeDescription').textContent=d[mode()];
+  write('mode',mode());
+
+  session=null;
+  clearResults();
+}
+
+function clearResults(){
   $('results').replaceChildren();
   $('loadMore').hidden=true;
   $('pageInfo').hidden=true;
 }
 
-function mode(){
-  return document.querySelector(
-    'input[name="discoveryMode"]:checked'
-  )?.value||'mixed';
-}
-
-function updateMode(){
-  const descriptions={
-    underground:
-      'Priorytet dla mniej popularnych nagrań.',
-    mixed:
-      'Mieszanka znanych i mniej popularnych utworów.',
-    mainstream:
-      'Priorytet dla popularnych nagrań.'
-  };
-
-  $('modeDescription').textContent=
-    descriptions[mode()];
-
-  write('mode',mode());
-}
-
-// SPOTIFY LOGOWANIE
+// LOGOWANIE SPOTIFY
 
 async function login(){
   const verifier=randomString(64);
@@ -723,18 +606,17 @@ async function login(){
   sessionStorage.setItem('pkce_verifier',verifier);
   sessionStorage.setItem('oauth_state',state);
 
-  const params=new URLSearchParams({
-    client_id:CLIENT_ID,
-    response_type:'code',
-    redirect_uri:REDIRECT_URI,
-    scope:SCOPES,
-    code_challenge_method:'S256',
-    code_challenge:base64url(hash),
-    state
-  });
-
   location.href=
-    'https://accounts.spotify.com/authorize?'+params;
+    'https://accounts.spotify.com/authorize?'+
+    new URLSearchParams({
+      client_id:CLIENT_ID,
+      response_type:'code',
+      redirect_uri:REDIRECT_URI,
+      scope:SCOPES,
+      code_challenge_method:'S256',
+      code_challenge:base64url(hash),
+      state
+    });
 }
 
 async function exchange(code){
@@ -746,7 +628,7 @@ async function exchange(code){
     throw Error('Brak danych logowania.');
   }
 
-  const response=await fetch(
+  const r=await fetch(
     'https://accounts.spotify.com/api/token',
     {
       method:'POST',
@@ -764,19 +646,19 @@ async function exchange(code){
     }
   );
 
-  const data=await response.json();
+  const d=await r.json();
 
-  if(!response.ok){
+  if(!r.ok){
     throw Error(
-      data.error_description||
-      data.error||
-      'Błąd logowania Spotify.'
+      d.error_description||
+      d.error||
+      'Błąd logowania'
     );
   }
 
   sessionStorage.setItem(
     'spotify_token',
-    data.access_token
+    d.access_token
   );
 
   sessionStorage.removeItem('pkce_verifier');
@@ -792,7 +674,7 @@ async function api(path){
     throw Error('Połącz konto Spotify.');
   }
 
-  const response=await fetch(
+  const r=await fetch(
     'https://api.spotify.com/v1'+path,
     {
       headers:{
@@ -801,61 +683,61 @@ async function api(path){
     }
   );
 
-  if(!response.ok){
+  if(!r.ok){
     let detail='';
 
     try{
-      const data=await response.json();
-      detail=data.error?.message||
-        data.error_description||'';
+      const d=await r.json();
+      detail=d.error?.message||'';
     }catch{}
 
-    if(response.status===401){
+    if(r.status===401){
       throw Error(
         'Sesja Spotify wygasła. Rozłącz konto i zaloguj się ponownie.'
       );
     }
 
-    if(response.status===429){
+    if(r.status===429){
       throw Error(
         'Spotify ograniczyło zapytania. Spróbuj później.'
       );
     }
 
     throw Error(
-      'Spotify '+response.status+
+      'Spotify '+r.status+
       (detail?': '+detail:'')
     );
   }
 
-  return response.json();
+  return r.json();
 }
 
-async function spotifySearch(query,type='track',offset=0){
-  const params=new URLSearchParams({
-    q:query,
+async function spotifySearch(
+  q,type='track',offset=0
+){
+  return api('/search?'+new URLSearchParams({
+    q,
     type,
     limit:'10',
     offset:String(offset),
     market:'PL'
-  });
-
-  return api('/search?'+params);
+  }));
 }
 
-async function fetchPages(path,maxPages=15){
+async function fetchPages(path,max=15){
   const items=[];
   let next=path;
 
-  for(let i=0;next&&i<maxPages;i++){
-    const cleanPath=next.replace(
-      /^https:\/\/api\.spotify\.com\/v1/,
-      ''
+  for(let i=0;next&&i<max;i++){
+    const d=await api(
+      next.replace(
+        /^https:\/\/api\.spotify\.com\/v1/,
+        ''
+      )
     );
 
-    const data=await api(cleanPath);
-    items.push(...(data.items||[]));
-    next=data.next;
+    items.push(...(d.items||[]));
+    next=d.next;
   }
 
   return items;
@@ -869,33 +751,27 @@ async function loadPlaylists(){
     'Wczytuję playlisty...'
   );
 
-  const entries=await fetchPages(
-    '/me/playlists?limit=50',
-    10
-  );
+  playlists=(
+    await fetchPages('/me/playlists?limit=50',10)
+  ).filter(p=>p?.id);
 
-  playlists=entries.filter(p=>p?.id);
-
-  const selected=new Set(
-    read('selected',[])
-  );
-
+  const selected=new Set(read('selected',[]));
   const box=$('playlistList');
   box.replaceChildren();
 
-  for(const playlist of playlists){
+  for(const p of playlists){
     const label=document.createElement('label');
     label.className='playlist';
 
     const input=document.createElement('input');
     input.type='checkbox';
-    input.value=playlist.id;
-    input.checked=selected.has(playlist.id);
+    input.value=p.id;
+    input.checked=selected.has(p.id);
 
-    const text=document.createElement('span');
-    text.textContent=playlist.name;
+    const span=document.createElement('span');
+    span.textContent=p.name;
 
-    label.append(input,text);
+    label.append(input,span);
     box.append(label);
   }
 
@@ -907,23 +783,15 @@ async function loadPlaylists(){
   );
 }
 
-function selectedPlaylists(){
-  return [
-    ...$('playlistList').querySelectorAll(
-      'input[type="checkbox"]:checked'
-    )
-  ].map(x=>x.value);
-}
-
 function renderTaste(){
   const box=$('taste');
   box.replaceChildren();
 
   if(!profile.analyzed)return;
 
-  const summary=document.createElement('p');
-  summary.className='status';
-  summary.textContent=
+  const p=document.createElement('p');
+  p.className='status';
+  p.textContent=
     `${profile.analyzed} playlist · `+
     `${profile.ids.size} utworów · `+
     `${profile.artists.size} wykonawców`;
@@ -931,27 +799,30 @@ function renderTaste(){
   const tags=document.createElement('div');
   tags.className='tags';
 
-  const artists=[...profile.artists.entries()]
+  for(const [id] of [...profile.artists]
     .sort((a,b)=>b[1]-a[1])
-    .slice(0,12);
+    .slice(0,12)){
 
-  for(const [id] of artists){
     const name=profile.names.get(id);
     if(!name)continue;
 
-    const tag=document.createElement('span');
-    tag.className='tag';
-    tag.textContent=name;
-    tags.append(tag);
+    const s=document.createElement('span');
+    s.className='tag';
+    s.textContent=name;
+    tags.append(s);
   }
 
-  box.append(summary,tags);
+  box.append(p,tags);
 }
 
 async function analyze(){
   if(analyzing)return;
 
-  const ids=selectedPlaylists();
+  const ids=[
+    ...$('playlistList').querySelectorAll(
+      'input:checked'
+    )
+  ].map(x=>x.value);
 
   if(!ids.length){
     setStatus(
@@ -972,12 +843,13 @@ async function analyze(){
   try{
     for(let i=0;i<ids.length;i++){
       const id=ids[i];
-      const playlist=playlists.find(p=>p.id===id);
+      const name=playlists.find(
+        p=>p.id===id
+      )?.name||id;
 
       setStatus(
         'analysisStatus',
-        `Analizuję ${i+1}/${ids.length}: `+
-        (playlist?.name||id)
+        `Analizuję ${i+1}/${ids.length}: ${name}`
       );
 
       try{
@@ -988,39 +860,31 @@ async function analyze(){
         );
 
         for(const entry of entries){
-          const track=entry.item||entry.track;
+          const t=entry.item||entry.track;
 
-          if(!track?.id||!track.artists?.length){
+          if(!t?.id||!t.artists?.length||
+            (t.type&&t.type!=='track')){
             continue;
           }
 
-          if(track.type&&track.type!=='track'){
-            continue;
-          }
+          next.ids.add(t.id);
+          next.keys.add(trackKey(t));
 
-          next.ids.add(track.id);
-          next.keys.add(trackKey(track));
-
-          for(const artist of track.artists){
-            if(!artist.id)continue;
+          for(const a of t.artists){
+            if(!a.id)continue;
 
             next.artists.set(
-              artist.id,
-              (next.artists.get(artist.id)||0)+1
+              a.id,
+              (next.artists.get(a.id)||0)+1
             );
 
-            next.names.set(
-              artist.id,
-              artist.name
-            );
+            next.names.set(a.id,a.name);
           }
         }
 
         next.analyzed++;
-      }catch(error){
-        errors.push(
-          (playlist?.name||id)+': '+error.message
-        );
+      }catch(e){
+        errors.push(name+': '+e.message);
       }
     }
 
@@ -1034,7 +898,7 @@ async function analyze(){
         errors.length
           ?'Analiza częściowa: '+errors.join(' | ')
           :'Analiza zakończona i zapisana.',
-        errors.length>0
+        !!errors.length
       );
     }else{
       setStatus(
@@ -1050,265 +914,464 @@ async function analyze(){
   }
 }
 
-// ROZUMIENIE OPISU
+// INTERPRETACJA OPISU
 
-function parseReference(description){
-  const lines=String(description||'')
-    .split('\n')
-    .map(x=>x.trim())
-    .filter(Boolean);
-
-  for(let line of lines){
-    line=line.replace(
+function parseReference(text){
+  for(let line of String(text).split('\n')){
+    line=line.trim().replace(
       /^(?:(?:znajdź|szukaj|poleć|daj|pokaż)\s+(?:mi\s+)?(?:piosenki|utwory|muzykę|coś)?\s*(?:podobne|podobnych|podobną)?\s*(?:do|jak|typu|w stylu)?\s*|(?:piosenki|utwory|muzyka|nuty)\s+(?:typu|jak|w stylu|podobne do)\s*)/iu,
       ''
-    ).trim();
+    );
 
-    const match=line.match(
+    const m=line.match(
       /^(.{2,65}?)\s+[-–—]\s+(.{2,110})$/u
     );
 
-    if(match){
-      const artist=clean(match[1]);
-      const title=clean(match[2]);
-
-      if(artist&&title){
-        return {artist,title};
-      }
+    if(m){
+      return {
+        artist:clean(m[1]),
+        title:clean(m[2])
+      };
     }
   }
 
   return null;
 }
 
-function parseArtist(description){
+function parseArtist(text){
   const patterns=[
     /(?:wykonawca|artysta)\s*:\s*([\p{L}\p{N} ._'’$]{2,55}?)(?=[,;.!?\n]|$)/iu,
     /(?:typu|w stylu|jak|podobne do|podobnych do)\s+([\p{L}\p{N} ._'’$]{2,55}?)(?=[,;.!?\n]|$)/iu
   ];
 
-  for(const pattern of patterns){
-    const match=description.match(pattern);
-    if(match)return clean(match[1]);
+  for(const p of patterns){
+    const m=text.match(p);
+    if(m)return clean(m[1]);
   }
 
   return null;
 }
 
-function parseIntent(description){
-  const text=norm(description);
+function intentOf(text){
+  const t=norm(text);
 
   return {
-    polish:/\b(polsk\w*|polish)\b/.test(text),
-    american:/\b(amerykan\w*|american|usa)\b/.test(text),
-    british:/\b(brytyj\w*|angielsk\w*|british|uk)\b/.test(text),
-    rap:/\b(rap|hip hop|trap)\b/.test(text),
-    rock:/\b(rock|gitar\w*|shoegaze)\b/.test(text),
-    electronic:/\b(elektronicz\w*|electronic|synth)\b/.test(text),
-    chill:/\b(chill|spokojn\w*|woln\w*|slow)\b/.test(text),
-    dark:/\b(mroczn\w*|dark|nocn\w*)\b/.test(text),
-    melodic:/\b(melodyjn\w*|melodic|melodyczn\w*)\b/.test(text)
+    polish:/\b(polsk\w*|polish)\b/.test(t),
+    british:/\b(brytyj\w*|angielsk\w*|british|uk)\b/.test(t),
+    rap:/\b(rap|hip hop|trap)\b/.test(t),
+    rock:/\b(rock|gitar\w*|shoegaze)\b/.test(t),
+    electronic:/\b(elektronicz\w*|electronic|synth)\b/.test(t),
+    chill:/\b(chill|spokojn\w*|woln\w*|slow)\b/.test(t),
+    dark:/\b(mroczn\w*|dark|nocn\w*)\b/.test(t),
+    melodic:/\b(melodyjn\w*|melodic|melodyczn\w*)\b/.test(t)
   };
 }
 
-function styleQueries(intent){
+function stylesOf(i){
   const terms=[];
 
-  if(intent.rap){
-    if(intent.polish){
-      terms.push('polski rap','polish hip hop');
-    }else if(intent.british){
-      terms.push('uk rap','british hip hop');
-    }else{
-      terms.push('hip hop','melodic rap');
-    }
+  if(i.rap){
+    terms.push(
+      i.polish
+        ?'polski rap'
+        :i.british
+          ?'uk rap'
+          :'hip hop',
+      i.polish
+        ?'polish hip hop'
+        :'melodic rap'
+    );
   }
 
-  if(intent.rock){
-    terms.push('alternative rock');
+  if(i.rock)terms.push('alternative rock');
+  if(i.electronic)terms.push('electronic');
+
+  if(i.chill){
+    terms.push(i.rap?'chill rap':'downtempo');
   }
 
-  if(intent.electronic){
-    terms.push('electronic');
+  if(i.dark){
+    terms.push(i.rap?'dark trap':'dark pop');
   }
 
-  if(intent.chill&&!intent.rap){
-    terms.push('downtempo');
+  if(i.melodic){
+    terms.push(
+      i.rap?'melodic rap':'alternative r&b'
+    );
   }
 
-  if(intent.dark&&!intent.rap){
-    terms.push('dark pop');
-  }
-
-  if(intent.melodic&&!intent.rap){
-    terms.push('alternative r&b');
-  }
-
-  return [...new Set(terms)].slice(0,3);
+  return [...new Set(terms)];
 }
 
-// ROZPOZNAWANIE SPOTIFY
+// ROZPOZNAWANIE
 
 async function identifyArtist(name){
-  const data=await spotifySearch(name,'artist');
+  const d=await spotifySearch(name,'artist');
 
-  return (data.artists?.items||[]).find(a=>
+  return (d.artists?.items||[]).find(a=>
     norm(a.name)===norm(name)
   )||null;
 }
 
-async function identifyTrack(reference){
-  const title=reference.title.replace(/"/g,'');
-  const artist=reference.artist.replace(/"/g,'');
-
+async function identifyTrack(ref){
   const queries=[
-    `track:"${title}" artist:"${artist}"`,
-    artist+' '+title
+    `track:"${ref.title.replace(/"/g,'')}" artist:"${ref.artist.replace(/"/g,'')}"`,
+    ref.artist+' '+ref.title
   ];
 
-  for(const query of queries){
-    const data=await spotifySearch(query);
+  for(const q of queries){
+    const d=await spotifySearch(q);
 
-    const tracks=data.tracks?.items||[];
-
-    const match=tracks.find(track=>
-      (track.artists||[]).some(a=>
-        norm(a.name)===norm(artist)
+    const t=(d.tracks?.items||[]).find(t=>
+      (t.artists||[]).some(a=>
+        norm(a.name)===norm(ref.artist)
       )&&(
-        norm(track.name)===norm(title)||
-        norm(track.name).includes(norm(title))
+        norm(t.name)===norm(ref.title)||
+        norm(t.name).includes(norm(ref.title))
       )
     );
 
-    if(match)return match;
+    if(t)return t;
   }
 
   return null;
 }
 
-// BACKEND TASTER
-
-async function backendDiscover(description,selectedMode){
-  const params=new URLSearchParams({
-    q:description,
-    mode:selectedMode
-  });
-
+async function backendDiscover(description,m){
   const controller=new AbortController();
+
   const timer=setTimeout(
     ()=>controller.abort(),
-    7000
+    6000
   );
 
   try{
-    const response=await fetch(
-      '/api/discover?'+params,
+    const r=await fetch(
+      '/api/discover?'+new URLSearchParams({
+        q:description,
+        mode:m
+      }),
       {signal:controller.signal}
     );
 
-    if(!response.ok){
+    if(!r.ok){
+      throw Error('Backend '+r.status);
+    }
+
+    const d=await r.json();
+
+    if(d.status!=='ok'){
       throw Error(
-        'Backend HTTP '+response.status
+        d.error||'Błąd backendu'
       );
     }
 
-    const data=await response.json();
-
-    if(data.status!=='ok'){
-      throw Error(
-        data.error||'Backend nie odpowiedział.'
-      );
-    }
-
-    return data;
+    return d;
   }finally{
     clearTimeout(timer);
   }
 }
 
-// FILTROWANIE I OCENY
+// FILTROWANIE
 
-function isLowQuality(track){
-  const title=norm(track.name);
-
-  return /\b(skit|interlude|commentary|interview|karaoke|tribute|sped up|slowed reverb|live at|live from|podcast)\b/.test(title);
+function isLowQuality(t){
+  return /\b(skit|interlude|commentary|interview|karaoke|tribute|sped up|slowed reverb|live at|live from|podcast)\b/.test(norm(t.name));
 }
 
-function eligible(track,seedTrack){
-  if(!track?.id||!track.artists?.length){
-    return false;
-  }
-
-  if(onPlaylist(track))return false;
-  if(blocked(track))return false;
-  if(rejected().has(track.id))return false;
-  if(isLowQuality(track))return false;
-
-  if(seedTrack&&
-    trackKey(track)===trackKey(seedTrack)){
-    return false;
-  }
-
-  return true;
+function eligible(t,s){
+  return !!(
+    t?.id&&
+    t.artists?.length&&
+    !onPlaylist(t)&&
+    !blocked(t)&&
+    !rejected().has(t.id)&&
+    !isLowQuality(t)&&
+    (
+      !s.seedTrack||
+      trackKey(t)!==trackKey(s.seedTrack)
+    )&&
+    !s.seenKeys.has(trackKey(t))&&
+    !s.seenIds.has(t.id)
+  );
 }
 
-function popularityScore(track,selectedMode){
-  const popularity=
-    typeof track.popularity==='number'
-      ?track.popularity
-      :50;
+// Popularność utworu to skala 0–100.
+// NIE jest to liczba miesięcznych słuchaczy.
 
-  if(selectedMode==='underground'){
-    return (100-popularity)/8;
-  }
-
-  if(selectedMode==='mainstream'){
-    return popularity/8;
-  }
-
-  return 5-Math.abs(popularity-50)/20;
+function pop(t){
+  return typeof t.popularity==='number'
+    ?t.popularity
+    :null;
 }
 
-function score(item,context){
-  let value=0;
+function rank(t,s,source){
+  const p=pop(t);
 
-  if(item.sources.has('seed')){
-    value+=20;
+  let v=
+    source==='related'?35:
+    source==='seed'?30:
+    source==='liked'?16:
+    source==='playlist'?13:6;
+
+  if(s.mode==='underground'){
+    v+=p===null?-4:(100-p)*0.65;
+  }else if(s.mode==='mainstream'){
+    v+=p===null?-4:p*0.65;
+  }else{
+    v+=p===null
+      ?0
+      :Math.max(
+        0,
+        20-Math.abs(p-50)*0.3
+      );
   }
 
-  if(item.sources.has('related')){
-    value+=18;
+  return v;
+}
+
+function modeFit(t,s){
+  const p=pop(t);
+
+  if(s.mode==='underground'){
+    return p===null
+      ?0
+      :p<40?3:p<55?2:p<65?1:0;
   }
 
-  if(item.sources.has('liked')){
-    value+=11;
+  if(s.mode==='mainstream'){
+    return p===null
+      ?0
+      :p>=65?3:p>=50?2:p>=40?1:0;
   }
 
-  if(item.sources.has('playlist')){
-    value+=8;
+  return 2;
+}
+
+// TWORZENIE ZAPYTAŃ
+
+function makeTasks(seedArtist,related,intent){
+  const tasks=[];
+  const used=new Set();
+
+  function add(q,source,max=5,expected=null){
+    const key=norm(q);
+
+    if(!key||used.has(key))return;
+
+    used.add(key);
+
+    tasks.push({
+      q,
+      source,
+      max,
+      offset:0,
+      done:false,
+      expected
+    });
   }
 
-  if(item.sources.has('style')){
-    value+=2;
+  function artist(n){
+    return 'artist:"'+
+      n.replace(/"/g,'')+'"';
   }
 
-  value+=popularityScore(
-    item.track,
-    context.mode
+  if(seedArtist){
+    add(
+      artist(seedArtist.name),
+      'seed',
+      10,
+      seedArtist.name
+    );
+  }
+
+  for(const a of related.slice(0,18)){
+    if(!a?.name||
+      norm(a.name)===norm(seedArtist?.name)){
+      continue;
+    }
+
+    add(
+      artist(a.name),
+      'related',
+      5,
+      a.name
+    );
+  }
+
+  if(!seedArtist){
+    for(const item of Object.values(liked())){
+      for(const a of item.artists||[]){
+        if(a.name){
+          add(artist(a.name),'liked',2,a.name);
+        }
+      }
+    }
+
+    const top=[...profile.artists]
+      .sort((a,b)=>b[1]-a[1])
+      .slice(0,5);
+
+    for(const [id] of top){
+      const n=profile.names.get(id);
+
+      if(n){
+        add(artist(n),'playlist',2,n);
+      }
+    }
+
+    for(const term of stylesOf(intent)){
+      add(term,'style',8);
+    }
+  }
+
+  return tasks;
+}
+
+// WYBÓR KOLEJNEJ DZIESIĄTKI
+
+function chooseBatch(s,count){
+  const chosen=[];
+
+  const items=[...s.pool.values()]
+    .filter(x=>eligible(x.track,s));
+
+  items.sort(
+    (a,b)=>
+      rank(b.track,s,b.source)-
+      rank(a.track,s,a.source)
   );
 
-  return value;
+  const artistCount=new Map();
+
+  const passes=s.mode==='mixed'
+    ?[2]
+    :[3,2,1,0];
+
+  for(const threshold of passes){
+    for(const item of items){
+      if(chosen.length>=count)break;
+      if(chosen.includes(item))continue;
+
+      if(modeFit(item.track,s)<threshold){
+        continue;
+      }
+
+      const id=
+        item.track.artists?.[0]?.id||
+        item.track.id;
+
+      const limit=s.seedArtist?5:3;
+
+      if((artistCount.get(id)||0)>=limit){
+        continue;
+      }
+
+      artistCount.set(
+        id,
+        (artistCount.get(id)||0)+1
+      );
+
+      chosen.push(item);
+    }
+
+    if(chosen.length>=count)break;
+  }
+
+  for(const item of chosen){
+    s.pool.delete(trackKey(item.track));
+    s.seenKeys.add(trackKey(item.track));
+    s.seenIds.add(item.track.id);
+  }
+
+  return chosen;
+}
+
+async function fetchBatch(s,count=10){
+  const chosen=[];
+  let rounds=0;
+
+  while(chosen.length<count&&rounds<130){
+    rounds++;
+
+    const taken=chooseBatch(
+      s,
+      count-chosen.length
+    );
+
+    chosen.push(...taken);
+
+    if(chosen.length>=count)break;
+
+    const active=s.tasks.filter(t=>!t.done);
+
+    if(!active.length)break;
+
+    const task=active[
+      s.cursor%active.length
+    ];
+
+    s.cursor++;
+
+    try{
+      const d=await spotifySearch(
+        task.q,
+        'track',
+        task.offset
+      );
+
+      const tracks=d.tracks?.items||[];
+
+      task.offset+=10;
+
+      if(
+        tracks.length<10||
+        task.offset>=task.max*10||
+        task.offset>=1000
+      ){
+        task.done=true;
+      }
+
+      for(const t of tracks){
+        if(!eligible(t,s))continue;
+
+        if(task.expected&&
+          !(t.artists||[]).some(a=>
+            norm(a.name)===norm(task.expected)
+          )){
+          continue;
+        }
+
+        const key=trackKey(t);
+
+        if(!s.pool.has(key)){
+          s.pool.set(key,{
+            track:t,
+            source:task.source
+          });
+        }
+      }
+    }catch(e){
+      task.done=true;
+      s.errors.push(e.message);
+
+      if(/401|403|429|wygasła/.test(e.message)){
+        break;
+      }
+    }
+  }
+
+  return chosen;
 }
 
 // KARTY WYNIKÓW
 
 function makeCard(item){
-  const track=item.track;
+  const t=item.track;
 
   const article=document.createElement('article');
   article.className='track';
 
-  const cover=track.album?.images?.[0]?.url;
+  const cover=t.album?.images?.[0]?.url;
 
   if(cover){
     const img=document.createElement('img');
@@ -1324,65 +1387,61 @@ function makeCard(item){
 
   const title=document.createElement('div');
   title.className='track-title';
-  title.textContent=track.name;
+  title.textContent=t.name;
 
   const artists=document.createElement('p');
   artists.className='track-artist';
-  artists.textContent=(track.artists||[])
+  artists.textContent=(t.artists||[])
     .map(a=>a.name)
     .join(', ');
 
   const reason=document.createElement('p');
   reason.className='track-reason';
 
-  if(item.sources.has('related')){
-    reason.textContent=
-      'Wykonawca powiązany z Twoim kierunkiem';
-  }else if(item.sources.has('seed')){
-    reason.textContent=
-      'Utwór wskazanego wykonawcy';
-  }else if(item.sources.has('liked')){
-    reason.textContent=
-      'Na podstawie Twoich pozytywnych ocen';
-  }else if(item.sources.has('playlist')){
-    reason.textContent=
-      'Na podstawie analizowanych playlist';
-  }else{
-    reason.textContent=
-      'Wynik wyszukiwania gatunkowego';
-  }
+  reason.textContent={
+    related:'Powiązany wykonawca',
+    seed:'Utwór wskazanego wykonawcy',
+    liked:'Na podstawie Twoich ocen',
+    playlist:'Na podstawie playlist',
+    style:'Dopasowanie gatunkowe'
+  }[item.source]||'Propozycja';
 
   const actions=document.createElement('div');
   actions.className='actions';
 
-  const spotify=document.createElement('a');
-  spotify.className='spotify-link';
-  spotify.textContent='Spotify';
-  spotify.href=track.external_urls?.spotify||
+  const link=document.createElement('a');
+  link.className='spotify-link';
+  link.textContent='Spotify';
+
+  link.href=t.external_urls?.spotify||
     'https://open.spotify.com/track/'+
-    encodeURIComponent(track.id);
-  spotify.target='_blank';
-  spotify.rel='noopener noreferrer';
+    encodeURIComponent(t.id);
+
+  link.target='_blank';
+  link.rel='noopener noreferrer';
 
   const yes=document.createElement('button');
   yes.className='small';
-  yes.textContent=liked()[track.id]
+
+  yes.textContent=liked()[t.id]
     ?'Zapisano'
     :'Pasuje';
-  yes.disabled=!!liked()[track.id];
+
+  yes.disabled=!!liked()[t.id];
 
   yes.onclick=()=>{
-    const data=liked();
+    const d=liked();
 
-    data[track.id]={
-      name:track.name,
-      artists:(track.artists||[]).map(a=>({
+    d[t.id]={
+      name:t.name,
+      artists:(t.artists||[]).map(a=>({
         id:a.id,
         name:a.name
       }))
     };
 
-    write('liked',data);
+    write('liked',d);
+
     yes.textContent='Zapisano';
     yes.disabled=true;
   };
@@ -1393,63 +1452,109 @@ function makeCard(item){
 
   no.onclick=()=>{
     const ids=rejected();
-    ids.add(track.id);
+    ids.add(t.id);
+
     write('rejected',[...ids]);
 
-    const data=liked();
-    delete data[track.id];
-    write('liked',data);
+    const d=liked();
+    delete d[t.id];
+    write('liked',d);
 
-    renderPage();
+    article.remove();
+
+    if(session){
+      session.current=session.current.filter(
+        x=>x.track.id!==t.id
+      );
+    }
   };
 
-  actions.append(spotify,yes,no);
+  actions.append(link,yes,no);
   body.append(title,artists,reason,actions);
   article.append(body);
 
   return article;
 }
 
-function renderPage(){
-  const available=candidates.filter(item=>
-    !onPlaylist(item.track)&&
-    !blocked(item.track)&&
-    !rejected().has(item.track.id)
-  );
-
-  const pages=Math.ceil(available.length/10);
-
-  if(page>=pages){
-    page=Math.max(0,pages-1);
-  }
-
-  const start=page*10;
-  const current=available.slice(start,start+10);
-
+function renderBatch(items){
   $('results').replaceChildren();
 
-  for(const item of current){
+  for(const item of items){
     $('results').append(makeCard(item));
   }
 
-  $('loadMore').hidden=
-    (page+1)*10>=available.length;
-
-  $('pageInfo').hidden=!available.length;
+  $('pageInfo').hidden=!items.length;
 
   $('pageInfo').textContent=
-    `Strona ${page+1} z ${pages}`;
+    `Zestaw ${session.batchNumber} · `+
+    `${items.length} nowych utworów`;
+
+  $('loadMore').hidden=
+    !session.tasks.some(t=>!t.done)&&
+    !session.pool.size;
 
   setStatus(
     'searchStatus',
-    available.length
-      ?`Znaleziono ${available.length} propozycji.`
-      :'Nie znaleziono wystarczająco wiarygodnych propozycji.',
-    !available.length
+    items.length
+      ?`Znaleziono ${items.length} nowych propozycji.`+
+        (session.backendWarning
+          ?' Zewnętrzne źródło jest chwilowo niedostępne.'
+          :'')
+      :'Brak kolejnych propozycji w dostępnych źródłach.',
+    !items.length
   );
 }
 
-// WYSZUKIWANIE TASTER 1.2
+// PRZYCISK NOWE 10
+
+async function nextBatch(){
+  if(busy||!session)return;
+
+  busy=true;
+  $('search').disabled=true;
+  $('loadMore').disabled=true;
+
+  setStatus(
+    'searchStatus',
+    'Szukam kolejnych utworów...'
+  );
+
+  try{
+    const batch=await fetchBatch(session,10);
+
+    if(batch.length){
+      session.current=batch;
+      session.batchNumber++;
+
+      renderBatch(batch);
+
+      $('results').scrollIntoView({
+        behavior:'smooth',
+        block:'start'
+      });
+    }else{
+      session.tasks.forEach(t=>t.done=true);
+      $('loadMore').hidden=true;
+
+      setStatus(
+        'searchStatus',
+        'Nie ma już kolejnych pasujących utworów.'+
+        (session.errors.length
+          ?' '+session.errors[0]
+          :''),
+        true
+      );
+    }
+  }catch(e){
+    setStatus('searchStatus',e.message,true);
+  }finally{
+    busy=false;
+    $('search').disabled=false;
+    $('loadMore').disabled=false;
+  }
+}
+
+// WYSZUKIWANIE TASTER 1.3
 
 async function search(){
   if(busy)return;
@@ -1468,7 +1573,7 @@ async function search(){
   if(!currentUser){
     setStatus(
       'searchStatus',
-      'Połącz Spotify, aby wyszukiwać utwory. Analiza playlist nie jest wymagana.',
+      'Połącz Spotify. Analiza playlist nie jest wymagana.',
       true
     );
     return;
@@ -1476,287 +1581,118 @@ async function search(){
 
   busy=true;
   $('search').disabled=true;
-  resetResults();
 
-  const generation=++searchGeneration;
+  session=null;
+  clearResults();
 
   try{
-    const intent=parseIntent(description);
     const reference=parseReference(description);
-    const artistName=reference?.artist||
+
+    const artistName=
+      reference?.artist||
       parseArtist(description);
 
-    const selectedMode=mode();
+    const intent=intentOf(description);
+    const m=mode();
+
+    setStatus(
+      'searchStatus',
+      'Rozpoznaję muzykę...'
+    );
 
     let seedArtist=null;
     let seedTrack=null;
     let backend=null;
-    let backendWarning='';
-
-    setStatus(
-      'searchStatus',
-      'Interpretuję opis muzyki...'
-    );
-
-    // Backend jest dodatkowym źródłem.
-    // Jego awaria nie blokuje Spotify.
-    try{
-      backend=await backendDiscover(
-        description,
-        selectedMode
-      );
-    }catch(error){
-      backendWarning=
-        'Zewnętrzne rekomendacje są chwilowo niedostępne.';
-      console.warn('Taster backend:',error);
-    }
+    let backendWarning=false;
 
     if(artistName){
-      setStatus(
-        'searchStatus',
-        'Rozpoznaję wykonawcę...'
-      );
-
       seedArtist=await identifyArtist(artistName);
 
       if(!seedArtist){
         throw Error(
           'Nie znalazłem wykonawcy „'+
-          artistName+'” w Spotify.'
+          artistName+'”.'
         );
       }
     }
 
     if(reference){
-      setStatus(
-        'searchStatus',
-        'Sprawdzam wskazany utwór...'
+      try{
+        seedTrack=await identifyTrack(reference);
+      }catch(e){
+        console.warn('Track reference:',e);
+      }
+    }
+
+    try{
+      backend=await backendDiscover(
+        description,
+        m
       );
-
-      seedTrack=await identifyTrack(reference);
+    }catch(e){
+      backendWarning=true;
+      console.warn('Backend:',e);
     }
 
-    const tasks=[];
-    const used=new Set();
-
-    function add(query,source,pages=2){
-      const key=norm(query);
-
-      if(!key||used.has(key))return;
-
-      used.add(key);
-      tasks.push({query,source,pages});
-    }
-
-    function artistQuery(name){
-      return 'artist:"'+
-        String(name).replace(/"/g,'')+'"';
-    }
-
-    // 1. Wskazany wykonawca.
-    if(seedArtist){
-      add(
-        artistQuery(seedArtist.name),
-        'seed',
-        4
-      );
-    }
-
-    // 2. Podobni wykonawcy z backendu.
-    // Nie wymyślamy ich, gdy API nie działa.
-    const related=Array.isArray(backend?.artists)
+    const related=Array.isArray(
+      backend?.artists
+    )
       ?backend.artists
       :[];
 
-    for(const artist of related.slice(0,12)){
-      if(!artist?.name)continue;
-
-      if(seedArtist&&
-        norm(artist.name)===norm(seedArtist.name)){
-        continue;
-      }
-
-      add(
-        artistQuery(artist.name),
-        'related',
-        2
-      );
-    }
-
-    // 3. Wykonawcy pozytywnie ocenieni.
-    // Pomocniczy sygnał, nie zastępuje opisu.
-    if(!seedArtist){
-      for(const name of [...positiveArtists().values()]
-        .slice(0,4)){
-        add(artistQuery(name),'liked',1);
-      }
-    }
-
-    // 4. Gust z playlist.
-    // Nie jest wymagany do wyszukiwania.
-    if(!seedArtist&&profile.analyzed){
-      const top=[...profile.artists.entries()]
-        .sort((a,b)=>b[1]-a[1])
-        .slice(0,4);
-
-      for(const [id] of top){
-        const name=profile.names.get(id);
-        if(name){
-          add(artistQuery(name),'playlist',1);
-        }
-      }
-    }
-
-    // 5. Wyszukiwanie gatunkowe.
-    // Nie dodajemy go do zapytań z konkretnym
-    // wykonawcą, aby uniknąć przypadkowych
-    // wyników, jak w poprzednich wersjach.
-    if(!seedArtist){
-      for(const term of styleQueries(intent)){
-        add(term,'style',3);
-      }
-    }
+    const tasks=makeTasks(
+      seedArtist,
+      related,
+      intent
+    );
 
     if(!tasks.length){
       throw Error(
-        'Podaj wykonawcę i utwór albo konkretny gatunek muzyki.'
+        'Podaj wykonawcę, utwór lub konkretny gatunek.'
       );
     }
 
-    const found=new Map();
-    const keys=new Map();
-    const errors=[];
+    session={
+      mode:m,
+      seedArtist,
+      seedTrack,
+      tasks,
+      pool:new Map(),
+      seenIds:new Set(),
+      seenKeys:new Set(),
+      cursor:0,
+      errors:[],
+      current:[],
+      batchNumber:0,
+      backendWarning
+    };
 
-    for(let i=0;i<tasks.length;i++){
-      const task=tasks[i];
+    const batch=await fetchBatch(session,10);
 
+    session.current=batch;
+    session.batchNumber=1;
+
+    renderBatch(batch);
+
+    if(reference&&!seedTrack&&batch.length){
       setStatus(
         'searchStatus',
-        `Wyszukuję ${i+1}/${tasks.length}...`
+        'Znaleziono propozycje, ale nie udało się potwierdzić dokładnego utworu odniesienia.'
       );
-
-      for(let p=0;p<task.pages;p++){
-        let tracks=[];
-
-        try{
-          const data=await spotifySearch(
-            task.query,
-            'track',
-            p*10
-          );
-
-          tracks=data.tracks?.items||[];
-        }catch(error){
-          errors.push(error.message);
-          break;
-        }
-
-        for(const track of tracks){
-          if(!eligible(track,seedTrack))continue;
-
-          // Zapytanie o wykonawcę musi
-          // faktycznie zwrócić jego utwór.
-          if(task.source!=='style'){
-            const expected=task.query
-              .replace(/^artist:"/,'')
-              .replace(/"$/,'');
-
-            const exact=(track.artists||[]).some(a=>
-              norm(a.name)===norm(expected)
-            );
-
-            if(!exact)continue;
-          }
-
-          const key=trackKey(track);
-          const previous=keys.get(key);
-
-          if(previous){
-            found.get(previous).sources.add(
-              task.source
-            );
-            continue;
-          }
-
-          found.set(track.id,{
-            track,
-            sources:new Set([task.source])
-          });
-
-          keys.set(key,track.id);
-        }
-
-        if(tracks.length<10)break;
-      }
-
-      if(errors.some(e=>
-        /401|403|429|wygasła/.test(e)
-      )){
-        break;
-      }
     }
 
-    if(generation!==searchGeneration)return;
-
-    const context={mode:selectedMode};
-
-    const ranked=[...found.values()]
-      .map(item=>({
-        ...item,
-        score:score(item,context)
-      }))
-      .sort((a,b)=>b.score-a.score);
-
-    const final=[];
-    const counts=new Map();
-
-    for(const item of ranked){
-      const primary=
-        item.track.artists?.[0]?.id||
-        item.track.id;
-
-      const count=counts.get(primary)||0;
-
-      // Nie zalewamy całej listy jednym
-      // wykonawcą, jeśli są alternatywy.
-      const limit=seedArtist?8:4;
-
-      if(count>=limit)continue;
-
-      counts.set(primary,count+1);
-      final.push(item);
+    if(!batch.length&&session.errors.length){
+      setStatus(
+        'searchStatus',
+        'Nie udało się pobrać wyników: '+
+        session.errors[0],
+        true
+      );
     }
-
-    candidates=final;
-    page=0;
-    renderPage();
-
-    let message=final.length
-      ?`Znaleziono ${final.length} propozycji.`
-      :'Nie znaleziono wiarygodnych propozycji.';
-
-    if(reference&&!seedTrack){
-      message+=' Nie potwierdzono dokładnego utworu odniesienia.';
-    }
-
-    if(backendWarning){
-      message+=' '+backendWarning;
-    }
-
-    if(!final.length&&errors.length){
-      message+=' '+errors[0];
-    }
-
+  }catch(e){
     setStatus(
       'searchStatus',
-      message,
-      !final.length
-    );
-
-  }catch(error){
-    setStatus(
-      'searchStatus',
-      error.message,
+      e.message,
       true
     );
   }finally{
@@ -1771,56 +1707,48 @@ async function init(){
   $('login').onclick=login;
   $('analyze').onclick=analyze;
   $('search').onclick=search;
-
-  $('loadMore').onclick=()=>{
-    page++;
-    renderPage();
-
-    $('results').scrollIntoView({
-      behavior:'smooth',
-      block:'start'
-    });
-  };
+  $('loadMore').onclick=nextBatch;
 
   $('reload').onclick=async()=>{
     try{
       await loadPlaylists();
-    }catch(error){
+    }catch(e){
       setStatus(
         'analysisStatus',
-        error.message,
+        e.message,
         true
       );
     }
   };
 
   $('saveExcluded').onclick=()=>{
-    if(!currentUser)return;
-
     write('excluded',$('excluded').value);
 
     setStatus(
       'status',
-      'Wykluczenia zapisane dla tego konta.'
+      'Wykluczenia zapisane.'
     );
 
-    renderPage();
+    session=null;
+    clearResults();
   };
 
   document.querySelectorAll(
-    'input[name="discoveryMode"]'
-  ).forEach(input=>{
-    input.addEventListener('change',updateMode);
-  });
+    'input[name=discoveryMode]'
+  ).forEach(x=>
+    x.addEventListener('change',updateMode)
+  );
 
   document.querySelectorAll(
     '[data-example]'
-  ).forEach(button=>{
-    button.onclick=()=>{
-      $('vibe').value=button.dataset.example;
+  ).forEach(b=>{
+    b.onclick=()=>{
+      $('vibe').value=b.dataset.example;
       $('vibe').focus();
     };
   });
+
+  updateMode();
 
   const params=new URLSearchParams(
     location.search
@@ -1850,22 +1778,26 @@ async function init(){
       }
 
       await exchange(params.get('code'));
-    }catch(error){
-      setStatus('status',error.message,true);
+    }catch(e){
+      setStatus(
+        'status',
+        e.message,
+        true
+      );
     }
   }
 
   if(sessionStorage.getItem('spotify_token')){
     try{
-      const me=await api('/me');
-      currentUser=me;
+      currentUser=await api('/me');
 
-      const account=$('account');
-      account.replaceChildren();
+      const box=$('account');
+      box.replaceChildren();
 
       const name=document.createElement('strong');
       name.textContent=
-        'Spotify: '+(me.display_name||me.id);
+        'Spotify: '+
+        (currentUser.display_name||currentUser.id);
 
       const logout=document.createElement('button');
       logout.className='small secondary';
@@ -1874,22 +1806,19 @@ async function init(){
       logout.onclick=()=>{
         sessionStorage.removeItem('spotify_token');
         currentUser=null;
-        profile=emptyProfile();
         location.reload();
       };
 
-      account.append(name,logout);
+      box.append(name,logout);
 
       $('personalization').hidden=false;
 
-      $('excluded').value=
-        read('excluded','');
+      $('excluded').value=read('excluded','');
 
-      const savedMode=read('mode','mixed');
+      const m=read('mode','mixed');
 
       const radio=document.querySelector(
-        'input[name="discoveryMode"][value="'+
-        savedMode+'"]'
+        'input[name=discoveryMode][value="'+m+'"]'
       );
 
       if(radio)radio.checked=true;
@@ -1897,7 +1826,7 @@ async function init(){
 
       setStatus(
         'status',
-        'Połączono ze Spotify. Możesz od razu wyszukiwać muzykę.'
+        'Połączono ze Spotify. Możesz od razu szukać.'
       );
 
       const restored=restoreProfile();
@@ -1908,19 +1837,22 @@ async function init(){
         if(restored){
           setStatus(
             'analysisStatus',
-            'Przywrócono zapisaną analizę playlist.'
+            'Przywrócono analizę playlist.'
           );
         }
-      }catch(error){
+      }catch(e){
         setStatus(
           'analysisStatus',
-          error.message,
+          e.message,
           true
         );
       }
-
-    }catch(error){
-      setStatus('status',error.message,true);
+    }catch(e){
+      setStatus(
+        'status',
+        e.message,
+        true
+      );
     }
   }
 }
