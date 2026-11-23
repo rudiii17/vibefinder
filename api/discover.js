@@ -1,6 +1,29 @@
 
-const APP = "Taster";
-const VERSION = "1.1";
+/*
+  Taster 1.4
+  Backend odkrywania muzyki
+
+  Źródła:
+  - MusicBrainz: identyfikacja wykonawcy
+  - ListenBrainz Radio: powiązani wykonawcy
+    i propozycje mniej znanych nagrań
+
+  Bez płatnych API i bez kluczy.
+*/
+
+const VERSION = "1.4";
+
+const CACHE_TIME = 6 * 60 * 60 * 1000;
+const cache = new Map();
+
+const MB_URL = "https://musicbrainz.org/ws/2";
+const LB_URL = "https://api.listenbrainz.org/1";
+
+const USER_AGENT =
+  "Taster/1.4 (https://vibefinder-ecru.vercel.app/)";
+
+const sleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
 
 function normalize(value) {
   return String(value || "")
@@ -14,92 +37,126 @@ function normalize(value) {
 
 function clean(value) {
   return String(value || "")
-    .replace(/^[\s"'„“”]+/, "")
-    .replace(/[\s"'„“”.,!?]+$/, "")
+    .replace(/^[\s"'„“”]+|[\s"'„“”.,!?]+$/g, "")
     .trim();
 }
 
-function understand(description) {
-  const lines = description
-    .split("\n")
-    .map(line => line.trim())
-    .filter(Boolean);
+function parseReference(text) {
+  const lines = String(text).split("\n");
 
-  for (const original of lines) {
-    const line = original
-      .replace(
-        /^(?:(?:znajdź|szukaj|poleć|daj|pokaż)\s+(?:mi\s+)?(?:utwory|piosenki|muzykę|coś)?\s*(?:podobne|podobnych|podobną)?\s*(?:do|jak|typu|w stylu)?\s*|(?:utwory|piosenki|muzyka)\s+(?:podobne do|typu|jak)\s*)/iu,
-        ""
-      )
-      .trim();
+  for (let line of lines) {
+    line = line.trim();
 
     const match = line.match(
-      /^(.{2,75}?)\s+[-–—]\s+(.{2,120})$/u
+      /([\p{L}\p{N} ._'’$]{2,65}?)\s+[-–—]\s+([\p{L}\p{N} ._'’$]{2,100})/u
     );
 
+    if (!match) continue;
+
+    let artist = clean(match[1]);
+
+    artist = artist.replace(
+      /^(?:utwory|piosenki|muzyka|podobne|klimatem|brzmieniem|do|jak|typu|w stylu)\s+/i,
+      ""
+    );
+
+    return {
+      artist,
+      track: clean(match[2])
+    };
+  }
+
+  return null;
+}
+
+function parseArtist(text) {
+  const reference = parseReference(text);
+
+  if (reference) {
+    return reference.artist;
+  }
+
+  const patterns = [
+    /(?:wykonawca|artysta)\s*:\s*([^\n,;.!?]+)/i,
+    /(?:w stylu|typu|podobne do|jak)\s+([^\n,;.!?]+)/i
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+
     if (match) {
-      return {
-        artist: clean(match[1]),
-        track: clean(match[2])
-      };
+      return clean(match[1]);
     }
   }
 
-  const artistMatch = description.match(
-    /(?:typu|w stylu|jak|podobne do|podobnych do|wykonawca|artysta)\s*:?\s*([\p{L}\p{N} ._'’$]{2,60}?)(?=[,;.!?\n]|$)/iu
-  );
-
-  return {
-    artist: artistMatch ? clean(artistMatch[1]) : "",
-    track: ""
-  };
+  return null;
 }
 
-function getIntent(description, mode) {
-  const text = normalize(description);
+function getMode(value) {
+  const allowed = [
+    "deep",
+    "underground",
+    "mixed",
+    "mainstream"
+  ];
 
-  return {
-    mode: ["underground", "mainstream", "mixed"]
-      .includes(mode) ? mode : "mixed",
-
-    polish: /\b(polsk\w*|polish)\b/.test(text),
-
-    american: /\b(amerykan\w*|american|usa)\b/
-      .test(text),
-
-    british: /\b(brytyj\w*|angielsk\w*|british|uk)\b/
-      .test(text),
-
-    rap: /\b(rap|hip hop|trap)\b/.test(text),
-
-    melodic: /\b(melodyjn\w*|melodic)\b/
-      .test(text),
-
-    dark: /\b(mroczn\w*|dark|nocn\w*)\b/
-      .test(text)
-  };
+  return allowed.includes(value)
+    ? value
+    : "deep";
 }
 
-async function getJSON(url) {
+function radioSettings(mode) {
+  switch (mode) {
+    case "underground":
+      return {
+        mode: "hard",
+        pop_begin: 0,
+        pop_end: 35
+      };
+
+    case "mainstream":
+      return {
+        mode: "easy",
+        pop_begin: 65,
+        pop_end: 100
+      };
+
+    case "mixed":
+      return {
+        mode: "medium",
+        pop_begin: 10,
+        pop_end: 90
+      };
+
+    default:
+      return {
+        mode: "medium",
+        pop_begin: 0,
+        pop_end: 55
+      };
+  }
+}
+
+async function fetchJSON(url, timeout = 5500) {
   const controller = new AbortController();
 
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, 8000);
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeout
+  );
 
   try {
     const response = await fetch(url, {
+      signal: controller.signal,
       headers: {
-        Accept: "application/json",
-        "User-Agent": "Taster/1.1"
-      },
-      signal: controller.signal
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json"
+      }
     });
 
     if (!response.ok) {
       throw new Error(
-        "Źródło danych zwróciło HTTP " +
-        response.status
+        "HTTP " + response.status
       );
     }
 
@@ -110,280 +167,294 @@ async function getJSON(url) {
 }
 
 async function findArtist(name) {
-  const params = new URLSearchParams({
-    query: 'artist:"' + name.replace(/"/g, "") + '"',
-    fmt: "json",
-    limit: "8"
-  });
+  if (!name) return null;
 
-  const data = await getJSON(
-    "https://musicbrainz.org/ws/2/artist/?" +
-    params
-  );
+  const query = `artist:"${name.replace(/"/g, "")}"`;
+
+  const url =
+    MB_URL +
+    "/artist/?" +
+    new URLSearchParams({
+      query,
+      fmt: "json",
+      limit: "8"
+    });
+
+  const data = await fetchJSON(url);
 
   const artists = data.artists || [];
 
-  return artists.find(
-    artist => normalize(artist.name) === normalize(name)
-  ) || artists[0] || null;
-}
-
-async function findRecording(artist, title) {
-  const params = new URLSearchParams({
-    query:
-      'recording:"' + title.replace(/"/g, "") +
-      '" AND artist:"' + artist.replace(/"/g, "") + '"',
-    fmt: "json",
-    limit: "8"
-  });
-
-  const data = await getJSON(
-    "https://musicbrainz.org/ws/2/recording/?" +
-    params
+  const exact = artists.find(
+    artist =>
+      normalize(artist.name) === normalize(name)
   );
 
-  const recordings = data.recordings || [];
+  const selected = exact || artists[0];
 
-  return recordings.find(
-    recording =>
-      normalize(recording.title) === normalize(title)
-  ) || recordings[0] || null;
-}
-
-async function findSimilarArtists(artistMbid) {
-  const params = new URLSearchParams({
-    artist_mbid: artistMbid
-  });
-
-  const data = await getJSON(
-    "https://api.listenbrainz.org/1/explore/artist-similarities?" +
-    params
-  );
-
-  const raw = Array.isArray(data)
-    ? data
-    : data.payload?.artists || data.artists || [];
-
-  return raw
-    .map(item => ({
-      name: item.name || item.artist_name || "",
-      mbid: item.artist_mbid || item.mbid || "",
-      score: item.score ?? item.similarity ?? null,
-      source: "ListenBrainz"
-    }))
-    .filter(item => item.name)
-    .slice(0, 30);
-}
-
-async function findRecommendedRecordings(recordingMbid) {
-  const data = await getJSON(
-    "https://api.listenbrainz.org/1/cf/recommendation/recording/" +
-    encodeURIComponent(recordingMbid) +
-    "?count=30"
-  );
-
-  const entries = data.payload?.mbids || [];
-
-  return entries
-    .map(item =>
-      typeof item === "string"
-        ? item
-        : item.recording_mbid || item.mbid
-    )
-    .filter(Boolean)
-    .slice(0, 6);
-}
-
-async function recordingDetails(mbid) {
-  const data = await getJSON(
-    "https://musicbrainz.org/ws/2/recording/" +
-    encodeURIComponent(mbid) +
-    "?inc=artist-credits&fmt=json"
-  );
-
-  const artists = (data["artist-credit"] || [])
-    .filter(item => typeof item === "object")
-    .map(item => item.name || item.artist?.name)
-    .filter(Boolean);
+  if (!selected) return null;
 
   return {
-    title: data.title || "",
-    artist: artists.join(", "),
-    recordingMbid: data.id,
-    source: "ListenBrainz"
+    id: selected.id,
+    name: selected.name,
+    score: selected.score || 0
   };
 }
 
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Access-Control-Allow-Origin", "*");
+function extractRadioEntries(data) {
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  if (!data || typeof data !== "object") {
+    return [];
+  }
+
+  const candidates = [
+    data.payload,
+    data.recordings,
+    data.data,
+    data.results
+  ];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      return candidate;
+    }
+  }
+
+  return [];
+}
+
+function processRadio(data, seedArtist) {
+  const entries = extractRadioEntries(data);
+
+  const artists = new Map();
+  const tracks = new Map();
+
+  for (const item of entries) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const artistName =
+      item.similar_artist_name ||
+      item.artist_name ||
+      item.artist?.name;
+
+    const artistId =
+      item.similar_artist_mbid ||
+      item.artist_mbid ||
+      item.artist?.id;
+
+    const recordingId =
+      item.recording_mbid ||
+      item.recording?.id;
+
+    const listenCount =
+      Number(item.total_listen_count) || 0;
+
+    if (
+      artistName &&
+      normalize(artistName) !==
+        normalize(seedArtist)
+    ) {
+      const key = normalize(artistName);
+
+      if (!artists.has(key)) {
+        artists.set(key, {
+          name: artistName,
+          mbid: artistId || null,
+          source: "listenbrainz"
+        });
+      }
+    }
+
+    if (recordingId && artistName) {
+      tracks.set(recordingId, {
+        recording_mbid: recordingId,
+        artist: artistName,
+        artist_mbid: artistId || null,
+        listen_count: listenCount,
+        source: "listenbrainz"
+      });
+    }
+  }
+
+  return {
+    artists: [...artists.values()],
+    tracks: [...tracks.values()]
+  };
+}
+
+async function listenBrainzRadio(artistId, mode) {
+  const settings = radioSettings(mode);
+
+  const params = new URLSearchParams({
+    mode: settings.mode,
+    pop_begin: String(settings.pop_begin),
+    pop_end: String(settings.pop_end),
+    max_similar_artists: "40",
+    max_recordings_per_artist: "8"
+  });
+
+  const url =
+    LB_URL +
+    "/lb-radio/artist/" +
+    encodeURIComponent(artistId) +
+    "?" +
+    params;
+
+  return fetchJSON(url, 6500);
+}
+
+function getCached(key) {
+  const entry = cache.get(key);
+
+  if (!entry) return null;
+
+  if (Date.now() - entry.time > CACHE_TIME) {
+    cache.delete(key);
+    return null;
+  }
+
+  return entry.data;
+}
+
+function setCached(key, data) {
+  if (cache.size > 150) {
+    const oldest = cache.keys().next().value;
+    cache.delete(oldest);
+  }
+
+  cache.set(key, {
+    time: Date.now(),
+    data
+  });
+}
+
+function send(res, status, data) {
+  res.status(status);
+
   res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, OPTIONS"
+    "Content-Type",
+    "application/json; charset=utf-8"
   );
 
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
+  res.setHeader(
+    "Cache-Control",
+    "public, s-maxage=300, stale-while-revalidate=3600"
+  );
 
+  return res.json(data);
+}
+
+module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
-    return res.status(405).json({
-      error: "Użyj metody GET."
+    return send(res, 405, {
+      status: "error",
+      error: "Method not allowed"
     });
   }
 
-  const description = String(req.query?.q || "")
-    .slice(0, 600)
-    .trim();
+  const q = String(req.query.q || "")
+    .trim()
+    .slice(0, 500);
 
-  const mode = String(req.query?.mode || "mixed");
+  const mode = getMode(req.query.mode);
 
-  if (!description) {
-    return res.status(400).json({
-      error: "Brak opisu. Podaj parametr q."
+  if (!q) {
+    return send(res, 400, {
+      status: "error",
+      error: "Brak opisu muzyki."
     });
   }
 
-  const reference = understand(description);
-  const intent = getIntent(description, mode);
+  const cacheKey = normalize(q) + "|" + mode;
+  const cached = getCached(cacheKey);
+
+  if (cached) {
+    return send(res, 200, {
+      ...cached,
+      cached: true
+    });
+  }
+
+  const reference = parseReference(q);
+  const artistName = parseArtist(q);
 
   const result = {
     status: "ok",
-    app: APP,
     version: VERSION,
+    mode,
     reference,
-    intent,
+    artist: null,
     artists: [],
     tracks: [],
     warnings: [],
+    sources: [],
     spotifyVerified: false
   };
 
-  if (!reference.artist) {
+  if (!artistName) {
     result.warnings.push(
-      "Nie rozpoznano wykonawcy. Podaj np. " +
-      "Travis Scott - Never Catch Me."
+      "Nie rozpoznano konkretnego wykonawcy."
     );
 
-    return res.status(200).json(result);
+    return send(res, 200, result);
+  }
+
+  // MusicBrainz: tylko jedno zapytanie.
+  // Ograniczamy obciążenie zewnętrznego API.
+  try {
+    result.artist = await findArtist(artistName);
+    result.sources.push("musicbrainz");
+  } catch (error) {
+    result.warnings.push(
+      "MusicBrainz niedostępne: " +
+      error.message
+    );
+  }
+
+  if (!result.artist?.id) {
+    result.warnings.push(
+      "Nie udało się ustalić identyfikatora wykonawcy."
+    );
+
+    return send(res, 200, result);
   }
 
   try {
-    const artist = await findArtist(reference.artist);
+    const radio = await listenBrainzRadio(
+      result.artist.id,
+      mode
+    );
 
-    if (!artist) {
-      result.warnings.push(
-        "Nie znaleziono wykonawcy w MusicBrainz."
-      );
+    const processed = processRadio(
+      radio,
+      result.artist.name
+    );
 
-      return res.status(200).json(result);
-    }
+    result.artists = processed.artists.slice(0, 40);
+    result.tracks = processed.tracks.slice(0, 250);
 
-    result.reference.artist = artist.name;
-    result.reference.artistMbid = artist.id;
-
-    try {
-      const similar = await findSimilarArtists(artist.id);
-
-      result.artists = similar.filter(
-        item =>
-          normalize(item.name) !== normalize(artist.name)
-      );
-    } catch (error) {
-      result.warnings.push(
-        "Nie udało się pobrać podobnych wykonawców: " +
-        error.message
-      );
-    }
-
-    if (reference.track) {
-      try {
-        const recording = await findRecording(
-          artist.name,
-          reference.track
-        );
-
-        if (recording) {
-          result.reference.track = recording.title;
-          result.reference.recordingMbid = recording.id;
-
-          try {
-            const mbids =
-              await findRecommendedRecordings(recording.id);
-
-            // Ograniczamy liczbę zapytań do
-            // publicznego MusicBrainz.
-            for (const mbid of mbids) {
-              try {
-                const track = await recordingDetails(mbid);
-
-                if (track.title && track.artist) {
-                  result.tracks.push(track);
-                }
-              } catch {
-                // Pomijamy niedostępne nagranie.
-              }
-            }
-          } catch (error) {
-            result.warnings.push(
-              "Brak rekomendacji nagrań: " +
-              error.message
-            );
-          }
-        } else {
-          result.warnings.push(
-            "Nie znaleziono wskazanego nagrania."
-          );
-        }
-      } catch (error) {
-        result.warnings.push(
-          "Błąd wyszukiwania nagrania: " +
-          error.message
-        );
-      }
-    }
-
-    // Usuwamy duplikaty i utwór odniesienia.
-    const seen = new Set();
-
-    result.tracks = result.tracks.filter(track => {
-      const key =
-        normalize(track.artist) + "|" +
-        normalize(track.title);
-
-      if (seen.has(key)) return false;
-      seen.add(key);
-
-      if (
-        normalize(track.title) ===
-          normalize(result.reference.track) &&
-        normalize(track.artist).includes(
-          normalize(artist.name)
-        )
-      ) {
-        return false;
-      }
-
-      return true;
-    });
-
-    if (
-      result.artists.length === 0 &&
-      result.tracks.length === 0
-    ) {
-      result.warnings.push(
-        "Brak potwierdzonych powiązań. " +
-        "Nie dodajemy przypadkowych wyników."
-      );
-    }
-
-    return res.status(200).json(result);
-
+    result.sources.push("listenbrainz");
   } catch (error) {
-    return res.status(502).json({
-      ...result,
-      status: "error",
-      error: error.message
-    });
+    result.warnings.push(
+      "ListenBrainz niedostępne: " +
+      error.message
+    );
   }
-}
+
+  if (
+    !result.artists.length &&
+    !result.tracks.length
+  ) {
+    result.warnings.push(
+      "Brak rekomendacji z zewnętrznych źródeł."
+    );
+  }
+
+  setCached(cacheKey, result);
+
+  return send(res, 200, result);
+};
