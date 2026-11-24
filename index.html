@@ -385,18 +385,19 @@ summary {
   font-size: 13px;
   color: #bbb;
   margin: 5px 0;
+  overflow-wrap: anywhere;
 }
 
-.rating {
+.popularity-rank {
   font-size: 12px;
-  color: #a0e4b7;
+  color: #aaa;
   margin-top: 8px;
 }
 
 .catalog-info {
   font-size: 11px;
   color: #999;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .actions {
@@ -574,7 +575,7 @@ footer {
     maxlength="2800"
     aria-label="Zapytanie muzyczne"
     aria-describedby="searchHint"
-    placeholder="Artysta - Tytuł utworu"
+    placeholder="Wpisz utwór, wykonawcę lub opisz klimat..."
   ></textarea>
 
   <p id="searchHint" class="hint">
@@ -637,7 +638,7 @@ footer {
         <div class="guide-description">
           Określ gatunek, emocje, tempo,
           charakter wokalu lub instrumentów.
-          Im dokładniejszy opis, tym łatwiej
+          Dokładniejszy opis pomaga
           zawęzić poszukiwania.
         </div>
       </div>
@@ -663,9 +664,6 @@ footer {
       Wpisuj własne nazwy i opisy zamiast
       nawiasów oraz znaków plus.
       Możesz wyszukiwać po polsku lub angielsku.
-      Dopasowanie brzmienia jest szacowane
-      na podstawie danych muzycznych,
-      a nie bezpośredniej analizy nagrań.
     </p>
   </details>
 
@@ -775,41 +773,6 @@ let feedback = new Map();
 let pendingFeedback = new Set();
 let searchController = null;
 
-// PODPOWIEDZI
-
-const SEARCH_HINTS = [
-  "Artysta - Tytuł utworu",
-  "Nazwa wykonawcy",
-  "Najlepsze utwory [artysta]",
-  "[Gatunek] + [nastrój]",
-  "[Gatunek] + [brzmienie] + [klimat]",
-  "[Gatunek] + [kraj lub scena muzyczna]"
-];
-
-let hintIndex = 0;
-
-function rotateHint() {
-  const input = $("query");
-
-  if (
-    document.hidden ||
-    document.activeElement === input ||
-    input.value.trim()
-  ) return;
-
-  hintIndex = (hintIndex + 1) % SEARCH_HINTS.length;
-
-  input.placeholder = SEARCH_HINTS[hintIndex];
-}
-
-if (
-  !window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches
-) {
-  setInterval(rotateHint, 4500);
-}
-
 // USTAWIENIA
 
 function storageKey(name) {
@@ -895,6 +858,7 @@ function resetSearchState() {
   generation++;
 
   searchController?.abort();
+  searchController = null;
 
   tracks = [];
   page = 0;
@@ -1427,37 +1391,23 @@ function createCard(t, index) {
   artist.className = "artist";
   artist.textContent = t.artist;
 
-  const rating = document.createElement("div");
-  rating.className = "rating";
+  body.append(title, artist);
 
-  if (resultType === "top_artist") {
-    rating.textContent =
-      `#${t.popularityRank || index + 1} na Last.fm`;
-  } else {
-    const rawScore =
-      t.musicalScore ?? t.score ?? t.aiFit;
+  // Pozycja popularności tylko dla zapytań
+  // o najpopularniejsze utwory wykonawcy.
+  // Zwykłe rekomendacje nie pokazują punktacji.
 
-    const score = Number(rawScore);
+  if (
+    resultType === "top_artist" &&
+    Number(t.popularityRank) > 0
+  ) {
+    const rank = document.createElement("div");
 
-    if (
-      rawScore !== null &&
-      rawScore !== undefined &&
-      Number.isFinite(score)
-    ) {
-      const rounded = Math.max(
-        0,
-        Math.min(100, Math.round(score))
-      );
+    rank.className = "popularity-rank";
+    rank.textContent =
+      `#${t.popularityRank} na Last.fm`;
 
-      rating.textContent =
-        `Dopasowanie muzyczne: ${rounded}/100`;
-
-      rating.title =
-        "Szacowana ocena na podstawie " +
-        "danych muzycznych i algorytmu Tastera.";
-    } else {
-      rating.hidden = true;
-    }
+    body.append(rank);
   }
 
   const catalog = document.createElement("div");
@@ -1510,13 +1460,7 @@ function createCard(t, index) {
     pending
   );
 
-  body.append(
-    title,
-    artist,
-    rating,
-    catalog,
-    actions
-  );
+  body.append(catalog, actions);
 
   card.append(cover, body);
 
@@ -1564,16 +1508,16 @@ function renderPage() {
   const notes = [];
 
   if (all.length) {
-    notes.push(
-      `${verified} z ${all.length} wydań ` +
-      "potwierdzonych katalogowo."
-    );
-  }
-
-  if (resultType !== "top_artist") {
-    notes.push(
-      "Dopasowanie muzyczne jest oceną szacunkową."
-    );
+    if (verified === all.length) {
+      notes.push(
+        "Wszystkie wydania potwierdzone katalogowo."
+      );
+    } else {
+      notes.push(
+        `${verified} z ${all.length} wydań ` +
+        "potwierdzonych katalogowo."
+      );
+    }
   }
 
   if (all.some(t => !t.spotifyVerified)) {
@@ -1583,6 +1527,7 @@ function renderPage() {
   }
 
   $("resultsNote").textContent = notes.join(" ");
+  $("resultsNote").hidden = !notes.length;
 
   const nav = $("pagination");
   nav.replaceChildren();
@@ -1605,7 +1550,9 @@ function renderPage() {
       renderPage();
 
       $("resultsSection").scrollIntoView({
-        behavior: "smooth",
+        behavior: window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches ? "auto" : "smooth",
         block: "start"
       });
     };
@@ -1677,26 +1624,9 @@ async function discover() {
     65000
   );
 
-  const progressMessages = [
-    "Rozpoznaję zapytanie i szukam powiązanej muzyki...",
-    "Przeszukuję katalogi i porządkuję rekomendacje...",
-    "Sprawdzam wydania i przygotowuję wyniki..."
-  ];
-
-  let progressIndex = 0;
-
-  setStatus(progressMessages[0]);
-
-  const progressTimer = setInterval(() => {
-    if (id !== generation) return;
-
-    progressIndex = Math.min(
-      progressIndex + 1,
-      progressMessages.length - 1
-    );
-
-    setStatus(progressMessages[progressIndex]);
-  }, 2200);
+  setStatus(
+    "Wyszukuję muzykę i przygotowuję rekomendacje..."
+  );
 
   try {
     currentContext = query;
@@ -1753,7 +1683,7 @@ async function discover() {
 
     if (!data) {
       throw Error(
-        `Serwer zwrócił nieprawidłową odpowiedź ` +
+        "Serwer zwrócił nieprawidłową odpowiedź " +
         `(HTTP ${response.status}).`
       );
     }
@@ -1780,7 +1710,7 @@ async function discover() {
     }
 
     tracks = Array.isArray(data.tracks)
-      ? data.tracks.filter(t => t.artist && t.name)
+      ? data.tracks.filter(t => t?.artist && t?.name)
       : [];
 
     resultType = data.type || "track";
@@ -1819,13 +1749,19 @@ async function discover() {
     }
 
     if (count) {
+      const lastDigit = count % 10;
+      const lastTwo = count % 100;
+
+      const noun = count === 1
+        ? "utwór"
+        : lastDigit >= 2 &&
+          lastDigit <= 4 &&
+          !(lastTwo >= 12 && lastTwo <= 14)
+          ? "utwory"
+          : "utworów";
+
       let message =
-        `Gotowe. Znaleziono ${count} ` +
-        (count === 1
-          ? "utwór."
-          : count >= 2 && count <= 4
-            ? "utwory."
-            : "utworów.");
+        `Gotowe. Znaleziono ${count} ${noun}.`;
 
       if (resultType === "top_artist") {
         message += " Ranking popularności Last.fm.";
@@ -1858,7 +1794,6 @@ async function discover() {
 
   } finally {
     clearTimeout(timer);
-    clearInterval(progressTimer);
 
     if (id === generation) {
       $("discover").disabled = false;
