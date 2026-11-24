@@ -151,9 +151,15 @@ textarea, input {
 }
 
 textarea {
-  min-height: 155px;
+  min-height: 135px;
   resize: vertical;
   line-height: 1.7;
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: #858585;
+  opacity: 1;
 }
 
 textarea:focus, input:focus {
@@ -164,6 +170,12 @@ textarea:focus, input:focus {
   font-size: 12px;
   color: var(--muted);
   margin: 12px 0;
+}
+
+.search-intro {
+  color: #aaa;
+  font-size: 13px;
+  margin: -9px 0 20px;
 }
 
 details {
@@ -179,19 +191,53 @@ summary {
   font-size: 13px;
 }
 
-.example {
-  display: block;
-  width: 100%;
-  margin-top: 12px;
-  text-align: left;
+.guide {
+  margin-top: 15px;
+}
+
+.guide-item {
+  padding: 14px 0;
+  border-bottom: 1px solid #292929;
+}
+
+.guide-item:last-child {
+  border-bottom: 0;
+}
+
+.guide-title {
   font-size: 13px;
+  font-weight: 550;
+  color: #e8e8e8;
+}
+
+.guide-format {
+  font-size: 13px;
+  color: #ccc;
+  background: #191919;
+  border: 1px solid #303030;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.guide-description {
+  color: #999;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.guide-note {
+  color: #999;
+  font-size: 12px;
+  margin: 15px 0 0;
 }
 
 .modes {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  margin: 25px 0;
+  margin: 25px 0 10px;
 }
 
 .mode {
@@ -210,6 +256,14 @@ summary {
   color: #999;
   font-size: 11px;
   margin-top: 4px;
+}
+
+.mode-description {
+  min-height: 38px;
+  margin: 10px 0 18px;
+  font-size: 12px;
+  color: #999;
+  text-align: center;
 }
 
 .full { width: 100%; }
@@ -261,7 +315,7 @@ summary {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin: 38px 0 22px;
+  margin: 38px 0 14px;
 }
 
 .results-header h2 {
@@ -273,6 +327,13 @@ summary {
   color: #999;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.results-note {
+  color: #999;
+  font-size: 12px;
+  margin: 0 0 18px;
+  line-height: 1.6;
 }
 
 #feedbackStatus {
@@ -330,6 +391,12 @@ summary {
   font-size: 12px;
   color: #a0e4b7;
   margin-top: 8px;
+}
+
+.catalog-info {
+  font-size: 11px;
+  color: #999;
+  margin-top: 4px;
 }
 
 .actions {
@@ -411,7 +478,7 @@ footer {
 
   .modes {
     gap: 7px;
-    margin: 22px 0;
+    margin: 22px 0 10px;
   }
 
   .mode {
@@ -459,6 +526,11 @@ footer {
     font-size: 21px;
   }
 }
+
+@media(prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  button { transition: none; }
+}
 </style>
 </head>
 
@@ -469,7 +541,7 @@ footer {
   <div>
     <div class="logo">Taste<span>r</span></div>
     <div id="version" class="version">
-      MUSIC DISCOVERY · 4.2
+      MUSIC DISCOVERY · 4.8
     </div>
   </div>
 
@@ -492,57 +564,130 @@ footer {
 <section class="panel">
   <h2>Znajdź nowe utwory</h2>
 
-  <textarea id="query" maxlength="2800"
-    placeholder="Opisz klimat lub wpisz utwór...
+  <p class="search-intro">
+    Odkrywaj muzykę na podstawie utworów,
+    wykonawców i brzmień, które lubisz.
+  </p>
 
-Fone - Hotele
-best nemzzz songs"></textarea>
+  <textarea
+    id="query"
+    maxlength="2800"
+    aria-label="Zapytanie muzyczne"
+    aria-describedby="searchHint"
+    placeholder="Artysta - Tytuł utworu"
+  ></textarea>
 
-  <p class="hint">
-    Wyszukuj podobne utwory, wykonawców,
-    najlepsze kawałki lub konkretny klimat.
+  <p id="searchHint" class="hint">
+    Podaj utwór lub wykonawcę, aby znaleźć podobną muzykę.
+    Możesz też opisać gatunek, nastrój i brzmienie.
   </p>
 
   <details>
-    <summary>Przykłady wyszukiwania</summary>
+    <summary>Jak najlepiej wyszukiwać?</summary>
 
-    <button class="example"
-      data-example="Fone - Hotele">
-      Fone — Hotele
-    </button>
+    <div class="guide">
 
-    <button class="example"
-      data-example="best nemzzz songs">
-      Najlepsze utwory Nemzzz
-    </button>
+      <div class="guide-item">
+        <div class="guide-title">
+          Utwory podobne do konkretnej piosenki
+        </div>
+        <div class="guide-format">
+          Artysta - Tytuł utworu
+        </div>
+        <div class="guide-description">
+          Najlepszy punkt wyjścia, jeśli szukasz
+          muzyki o podobnym charakterze.
+          Podaj pełną nazwę wykonawcy i tytuł.
+        </div>
+      </div>
 
-    <button class="example"
-      data-example="late night atmospheric R&B">
-      Nocny, atmosferyczny R&B
-    </button>
+      <div class="guide-item">
+        <div class="guide-title">
+          Muzyka podobnych wykonawców
+        </div>
+        <div class="guide-format">
+          Nazwa wykonawcy
+        </div>
+        <div class="guide-description">
+          Odkryj utwory wykonawców powiązanych
+          muzycznie z wybranym artystą.
+        </div>
+      </div>
 
-    <button class="example"
-      data-example="Travis Scott - MAFIA">
-      Travis Scott — MAFIA
-    </button>
+      <div class="guide-item">
+        <div class="guide-title">
+          Najpopularniejsze utwory wykonawcy
+        </div>
+        <div class="guide-format">
+          Najlepsze utwory [artysta]
+        </div>
+        <div class="guide-description">
+          Poznaj najpopularniejsze utwory
+          konkretnego wykonawcy według Last.fm.
+        </div>
+      </div>
+
+      <div class="guide-item">
+        <div class="guide-title">
+          Muzyka o określonym klimacie
+        </div>
+        <div class="guide-format">
+          [Gatunek] + [nastrój] + [brzmienie]
+        </div>
+        <div class="guide-description">
+          Określ gatunek, emocje, tempo,
+          charakter wokalu lub instrumentów.
+          Im dokładniejszy opis, tym łatwiej
+          zawęzić poszukiwania.
+        </div>
+      </div>
+
+      <div class="guide-item">
+        <div class="guide-title">
+          Konkretna scena muzyczna
+        </div>
+        <div class="guide-format">
+          [Gatunek] + [kraj lub scena] + [okres]
+        </div>
+        <div class="guide-description">
+          Zawęź wyniki do określonej sceny,
+          regionu lub okresu muzycznego.
+          Wybierz Underground, jeśli zależy Ci
+          na mniej znanych wykonawcach.
+        </div>
+      </div>
+
+    </div>
+
+    <p class="guide-note">
+      Wpisuj własne nazwy i opisy zamiast
+      nawiasów oraz znaków plus.
+      Możesz wyszukiwać po polsku lub angielsku.
+      Dopasowanie brzmienia jest szacowane
+      na podstawie danych muzycznych,
+      a nie bezpośredniej analizy nagrań.
+    </p>
   </details>
 
   <div class="modes">
     <button class="mode" data-mode="deep">
       <strong>Ukryte perełki</strong>
-      <small>Deep cuts</small>
+      <small>Mniej znane utwory</small>
     </button>
 
     <button class="mode" data-mode="underground">
       <strong>Underground</strong>
-      <small>Mniej znani</small>
+      <small>Niszowi wykonawcy</small>
     </button>
 
     <button class="mode" data-mode="mixed">
       <strong>Wszystko</strong>
-      <small>Najlepszy match</small>
+      <small>Różnorodne odkrycia</small>
     </button>
   </div>
+
+  <p id="modeDescription"
+    class="mode-description"></p>
 
   <button id="discover" class="primary full">
     Odkryj utwory
@@ -557,7 +702,10 @@ best nemzzz songs"></textarea>
     <span id="counter" class="counter"></span>
   </div>
 
-  <p id="feedbackStatus" class="status" role="status"></p>
+  <p id="resultsNote" class="results-note"></p>
+
+  <p id="feedbackStatus"
+    class="status" role="status"></p>
 
   <div id="tracks"></div>
   <div id="pagination" class="pagination"></div>
@@ -576,6 +724,7 @@ best nemzzz songs"></textarea>
   <div class="settings">
     <input id="excludeInput"
       maxlength="150"
+      aria-label="Wykluczony wykonawca"
       placeholder="Nazwa wykonawcy">
 
     <button id="addExclude">Dodaj</button>
@@ -595,7 +744,7 @@ best nemzzz songs"></textarea>
 
 const $ = id => document.getElementById(id);
 
-const VERSION = "4.2";
+const VERSION = "4.8";
 const PREFIX = "taster39_";
 const PAGE_SIZE = 5;
 
@@ -626,6 +775,43 @@ let feedback = new Map();
 let pendingFeedback = new Set();
 let searchController = null;
 
+// PODPOWIEDZI
+
+const SEARCH_HINTS = [
+  "Artysta - Tytuł utworu",
+  "Nazwa wykonawcy",
+  "Najlepsze utwory [artysta]",
+  "[Gatunek] + [nastrój]",
+  "[Gatunek] + [brzmienie] + [klimat]",
+  "[Gatunek] + [kraj lub scena muzyczna]"
+];
+
+let hintIndex = 0;
+
+function rotateHint() {
+  const input = $("query");
+
+  if (
+    document.hidden ||
+    document.activeElement === input ||
+    input.value.trim()
+  ) return;
+
+  hintIndex = (hintIndex + 1) % SEARCH_HINTS.length;
+
+  input.placeholder = SEARCH_HINTS[hintIndex];
+}
+
+if (
+  !window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches
+) {
+  setInterval(rotateHint, 4500);
+}
+
+// USTAWIENIA
+
 function storageKey(name) {
   return PREFIX +
     (currentUser?.id || "guest") +
@@ -649,8 +835,24 @@ function save(name, value) {
   );
 }
 
-let mode = read("mode", "mixed");
-let excluded = read("excluded", []);
+function readMode() {
+  const value = read("mode", "mixed");
+
+  return ["deep", "underground", "mixed"]
+    .includes(value) ? value : "mixed";
+}
+
+function readExcluded() {
+  const value = read("excluded", []);
+
+  return Array.isArray(value)
+    ? value.filter(x => typeof x === "string")
+      .slice(0, 100)
+    : [];
+}
+
+let mode = readMode();
+let excluded = readExcluded();
 
 function setStatus(text, type = "") {
   $("status").textContent = text;
@@ -725,8 +927,8 @@ function applySession(session) {
   if (changed) {
     accountGeneration++;
 
-    mode = read("mode", "mixed");
-    excluded = read("excluded", []);
+    mode = readMode();
+    excluded = readExcluded();
 
     resetSearchState();
     renderModes();
@@ -1029,7 +1231,22 @@ async function storeFeedback(t, reaction) {
   }
 }
 
+// KONIEC CZĘŚCI 1/2
 // TRYBY
+
+const MODE_DESCRIPTIONS = {
+  deep:
+    "Odkrywaj mniej popularne utwory, " +
+    "również z katalogów znanych wykonawców.",
+
+  underground:
+    "Większy nacisk na mniej znanych " +
+    "wykonawców i niszowe sceny muzyczne.",
+
+  mixed:
+    "Połączenie popularnych i mniej znanych " +
+    "utworów z naciskiem na dopasowanie muzyczne."
+};
 
 function renderModes() {
   document.querySelectorAll(".mode").forEach(b => {
@@ -1038,6 +1255,10 @@ function renderModes() {
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", String(active));
   });
+
+  $("modeDescription").textContent =
+    MODE_DESCRIPTIONS[mode] ||
+    MODE_DESCRIPTIONS.mixed;
 }
 
 document.querySelectorAll(".mode").forEach(b => {
@@ -1054,13 +1275,6 @@ document.querySelectorAll(".mode").forEach(b => {
 
 renderModes();
 
-document.querySelectorAll("[data-example]").forEach(b => {
-  b.onclick = () => {
-    $("query").value = b.dataset.example;
-    $("query").focus();
-  };
-});
-
 // WYKLUCZENIA
 
 function renderExcluded() {
@@ -1076,6 +1290,11 @@ function renderExcluded() {
 
     b.className = "tag";
     b.textContent = artist + " ×";
+
+    b.setAttribute(
+      "aria-label",
+      "Usuń wykluczenie: " + artist
+    );
 
     b.onclick = () => {
       excluded = excluded.filter(x => x !== artist);
@@ -1136,6 +1355,36 @@ function openSpotify(t) {
   );
 }
 
+// KATALOGI
+
+function catalogDescription(t) {
+  if (t.spotifyVerified === true) {
+    return "Dostępność potwierdzona na Spotify";
+  }
+
+  if (t.releaseVerified || t.verified) {
+    const names = [];
+
+    if (Array.isArray(t.catalogs)) {
+      if (t.catalogs.includes("apple")) {
+        names.push("Apple Music");
+      }
+
+      if (t.catalogs.includes("deezer")) {
+        names.push("Deezer");
+      }
+    }
+
+    return names.length
+      ? "Potwierdzone wydanie · " + names.join(" / ")
+      : "Wydanie potwierdzone katalogowo";
+  }
+
+  return t.catalogChecked
+    ? "Brak potwierdzenia wydania"
+    : "Wydanie niezweryfikowane";
+}
+
 // WYNIKI
 
 function visibleTracks() {
@@ -1185,9 +1434,36 @@ function createCard(t, index) {
     rating.textContent =
       `#${t.popularityRank || index + 1} na Last.fm`;
   } else {
-    rating.textContent =
-      `Dopasowanie: ${Math.round(t.score ?? t.aiFit ?? 0)}/100`;
+    const rawScore =
+      t.musicalScore ?? t.score ?? t.aiFit;
+
+    const score = Number(rawScore);
+
+    if (
+      rawScore !== null &&
+      rawScore !== undefined &&
+      Number.isFinite(score)
+    ) {
+      const rounded = Math.max(
+        0,
+        Math.min(100, Math.round(score))
+      );
+
+      rating.textContent =
+        `Dopasowanie muzyczne: ${rounded}/100`;
+
+      rating.title =
+        "Szacowana ocena na podstawie " +
+        "danych muzycznych i algorytmu Tastera.";
+    } else {
+      rating.hidden = true;
+    }
   }
+
+  const catalog = document.createElement("div");
+
+  catalog.className = "catalog-info";
+  catalog.textContent = catalogDescription(t);
 
   const actions = document.createElement("div");
   actions.className = "actions";
@@ -1215,7 +1491,7 @@ function createCard(t, index) {
   }
 
   addButton(
-    "Spotify",
+    "Szukaj w Spotify",
     () => openSpotify(t),
     "spotify"
   );
@@ -1234,7 +1510,14 @@ function createCard(t, index) {
     pending
   );
 
-  body.append(title, artist, rating, actions);
+  body.append(
+    title,
+    artist,
+    rating,
+    catalog,
+    actions
+  );
+
   card.append(cover, body);
 
   return card;
@@ -1264,7 +1547,8 @@ function renderPage() {
 
     note.className = "hint";
     note.textContent =
-      "Brak pozostałych rekomendacji.";
+      "Brak pozostałych rekomendacji. " +
+      "Spróbuj nowego wyszukiwania.";
 
     $("tracks").append(note);
   }
@@ -1272,6 +1556,33 @@ function renderPage() {
   $("counter").textContent =
     `${all.length ? start + 1 : 0}–` +
     `${start + items.length} z ${all.length}`;
+
+  const verified = all.filter(t =>
+    t.releaseVerified || t.verified
+  ).length;
+
+  const notes = [];
+
+  if (all.length) {
+    notes.push(
+      `${verified} z ${all.length} wydań ` +
+      "potwierdzonych katalogowo."
+    );
+  }
+
+  if (resultType !== "top_artist") {
+    notes.push(
+      "Dopasowanie muzyczne jest oceną szacunkową."
+    );
+  }
+
+  if (all.some(t => !t.spotifyVerified)) {
+    notes.push(
+      "Dostępność na Spotify nie została potwierdzona."
+    );
+  }
+
+  $("resultsNote").textContent = notes.join(" ");
 
   const nav = $("pagination");
   nav.replaceChildren();
@@ -1284,6 +1595,10 @@ function renderPage() {
     b.textContent = label;
     b.className = active ? "active" : "";
     b.disabled = active;
+
+    if (active) {
+      b.setAttribute("aria-current", "page");
+    }
 
     b.onclick = () => {
       page = target;
@@ -1327,9 +1642,12 @@ async function discover() {
 
   if (!query) {
     setStatus(
-      "Wpisz utwór, wykonawcę lub opisz klimat.",
+      "Wpisz utwór, wykonawcę lub opisz " +
+      "poszukiwane brzmienie.",
       "error"
     );
+
+    $("query").focus();
     return;
   }
 
@@ -1359,13 +1677,30 @@ async function discover() {
     65000
   );
 
+  const progressMessages = [
+    "Rozpoznaję zapytanie i szukam powiązanej muzyki...",
+    "Przeszukuję katalogi i porządkuję rekomendacje...",
+    "Sprawdzam wydania i przygotowuję wyniki..."
+  ];
+
+  let progressIndex = 0;
+
+  setStatus(progressMessages[0]);
+
+  const progressTimer = setInterval(() => {
+    if (id !== generation) return;
+
+    progressIndex = Math.min(
+      progressIndex + 1,
+      progressMessages.length - 1
+    );
+
+    setStatus(progressMessages[progressIndex]);
+  }, 2200);
+
   try {
     currentContext = query;
     currentSearchMode = searchMode;
-
-    setStatus(
-      "Rozpoznaję zapytanie i przeszukuję katalog muzyczny..."
-    );
 
     const headers = {};
 
@@ -1413,7 +1748,15 @@ async function discover() {
       }
     );
 
-    const data = await response.json();
+    const data = await response.json()
+      .catch(() => null);
+
+    if (!data) {
+      throw Error(
+        `Serwer zwrócił nieprawidłową odpowiedź ` +
+        `(HTTP ${response.status}).`
+      );
+    }
 
     if (!response.ok || data.status !== "ok") {
       throw Error(
@@ -1437,7 +1780,7 @@ async function discover() {
     }
 
     tracks = Array.isArray(data.tracks)
-      ? data.tracks
+      ? data.tracks.filter(t => t.artist && t.name)
       : [];
 
     resultType = data.type || "track";
@@ -1477,7 +1820,12 @@ async function discover() {
 
     if (count) {
       let message =
-        `Gotowe. ${count} utworów.`;
+        `Gotowe. Znaleziono ${count} ` +
+        (count === 1
+          ? "utwór."
+          : count >= 2 && count <= 4
+            ? "utwory."
+            : "utworów.");
 
       if (resultType === "top_artist") {
         message += " Ranking popularności Last.fm.";
@@ -1492,7 +1840,8 @@ async function discover() {
     } else {
       setStatus(
         "Nie znaleziono pasujących utworów. " +
-        "Spróbuj dokładniejszej nazwy lub innego opisu.",
+        "Spróbuj podać dokładną nazwę wykonawcy, " +
+        "tytuł utworu lub bardziej precyzyjny opis.",
         "error"
       );
     }
@@ -1509,10 +1858,15 @@ async function discover() {
 
   } finally {
     clearTimeout(timer);
+    clearInterval(progressTimer);
 
     if (id === generation) {
       $("discover").disabled = false;
       $("discover").textContent = "Odkryj utwory";
+
+      if (searchController === controller) {
+        searchController = null;
+      }
     }
   }
 }
@@ -1534,3 +1888,4 @@ initAuth();
 </script>
 </body>
 </html>
+
