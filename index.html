@@ -28,7 +28,7 @@ body {
   font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-button, input, textarea, select { font: inherit; }
+button, input, textarea { font: inherit; }
 
 button {
   background: #222;
@@ -127,13 +127,7 @@ h2 {
   margin: 0 0 14px;
 }
 
-h3 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 10px;
-}
-
-textarea, input, select {
+textarea, input {
   width: 100%;
   background: #1b1b1b;
   color: white;
@@ -148,7 +142,7 @@ textarea {
   resize: vertical;
 }
 
-textarea:focus, input:focus, select:focus {
+textarea:focus, input:focus {
   border-color: var(--red);
 }
 
@@ -193,67 +187,27 @@ summary { cursor: pointer; }
   margin: 12px 0 0;
 }
 
+.status:empty { display: none; }
+
 .success { color: #a0e4b7; }
 .error { color: #ff9999; }
 
-.import-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 15px;
+.settings-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 14px 17px;
+  margin: 0 0 17px;
 }
 
-.import-tabs button {
-  flex: 1;
-  font-size: 12px;
+.settings-panel summary {
+  font-size: 13px;
+  color: #ccc;
+  font-weight: 500;
 }
 
-.import-content {
-  border: 1px solid #353535;
-  border-radius: 12px;
-  padding: 15px;
-  background: #171717;
-}
-
-.import-content textarea { min-height: 155px; }
-
-.import-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 11px;
-}
-
-.file-input {
-  padding: 12px;
-  font-size: 12px;
-}
-
-.import-summary {
-  margin-top: 14px;
-  padding: 13px;
-  background: #1c1c1c;
-  border: 1px solid #363636;
-  border-radius: 10px;
-}
-
-.import-count {
-  font-size: 21px;
-  font-weight: 650;
-  color: #a0e4b7;
-}
-
-.preview-list {
-  max-height: 220px;
-  overflow: auto;
-  margin-top: 10px;
-  border-top: 1px solid #333;
-  padding-top: 8px;
-}
-
-.preview-item {
-  font-size: 12px;
-  color: #bbb;
-  padding: 4px 0;
+.settings-panel[open] summary {
+  margin-bottom: 12px;
 }
 
 .settings {
@@ -282,7 +236,7 @@ summary { cursor: pointer; }
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin: 28px 0 14px;
+  margin: 24px 0 14px;
 }
 
 .results-header h2 { margin: 0; font-size: 21px; }
@@ -359,12 +313,6 @@ summary { cursor: pointer; }
   border-color: #854040 !important;
 }
 
-.message {
-  font-size: 12px;
-  color: #aaa;
-  margin-top: 7px;
-}
-
 .pagination {
   display: flex;
   justify-content: center;
@@ -391,11 +339,20 @@ footer {
   .mode strong { font-size: 11px; }
   .mode small { font-size: 10px; }
   .track { gap: 10px; padding: 11px; }
-  .cover { width: 78px; height: 78px; flex-basis: 78px; }
+  .cover {
+    width: 78px;
+    height: 78px;
+    flex-basis: 78px;
+  }
   .track-title { font-size: 14px; }
-  .actions button { font-size: 11px; padding: 7px 8px; }
-  .import-tabs { flex-wrap: wrap; }
-  .account button { font-size: 11px; padding: 8px; }
+  .actions button {
+    font-size: 11px;
+    padding: 7px 8px;
+  }
+  .account button {
+    font-size: 11px;
+    padding: 8px;
+  }
 }
 </style>
 </head>
@@ -406,7 +363,7 @@ footer {
 <header>
   <div>
     <div class="logo">Taste<span>r</span></div>
-    <div class="version">MUSIC DISCOVERY · 3.9</div>
+    <div class="version">MUSIC DISCOVERY · 3.9.1</div>
   </div>
 
   <div class="account">
@@ -431,12 +388,10 @@ footer {
   <textarea id="query" placeholder="Opisz klimat, np. nocny underground, melancholijny rap...
 
 Albo wpisz:
-Podziemie Fan - Co noc crush
-
-Możesz też zaimportować playlistę poniżej."></textarea>
+Podziemie Fan - Co noc crush"></textarea>
 
   <p class="hint">
-    Wyszukiwanie po utworze, klimacie lub zaimportowanej playliście.
+    Wyszukiwanie po utworze, wykonawcy lub klimacie.
   </p>
 
   <details>
@@ -477,65 +432,10 @@ Możesz też zaimportować playlistę poniżej."></textarea>
   <p id="status" class="status" role="status"></p>
 </section>
 
-<section class="panel">
-  <h2>Import playlisty</h2>
-
-  <p class="hint">
-    Import nie wymaga Spotify API ani logowania.
-    Wybierz plik CSV lub wklej listę wykonawców i utworów.
-  </p>
-
-  <div class="import-tabs">
-    <button id="tabCSV" class="active">Plik CSV</button>
-    <button id="tabPaste">Wklej utwory</button>
-  </div>
-
-  <div id="csvPanel" class="import-content">
-    <h3>Wybierz plik z playlistą</h3>
-
-    <input id="csvFile"
-      class="file-input"
-      type="file"
-      accept=".csv,.tsv,.txt,text/csv,text/plain">
-
-    <p class="hint">
-      Obsługiwane są m.in. kolumny Track Name / Artist Name
-      oraz Song / Artist.
-    </p>
-
-    <button id="importCSV">Importuj plik</button>
-  </div>
-
-  <div id="pastePanel" class="import-content" hidden>
-    <h3>Wklej listę utworów</h3>
-
-    <textarea id="pasteTracks"
-      placeholder="wane - MARLON BRANDO
-Fone - nazwa utworu
-Podziemie Fan - veteran
-
-Jeden utwór w każdej linii."></textarea>
-
-    <button id="importPaste">Importuj listę</button>
-  </div>
-
-  <div id="importSummary" class="import-summary" hidden>
-    <div id="importCount" class="import-count"></div>
-    <div id="importDetails" class="hint"></div>
-
-    <div class="import-actions">
-      <button id="togglePreview">Pokaż utwory</button>
-      <button id="clearImport">Usuń import</button>
-    </div>
-
-    <div id="importPreview" class="preview-list" hidden></div>
-  </div>
-
-  <p id="importStatus" class="status"></p>
-</section>
-
-<section class="panel">
-  <h2>Wykluczeni wykonawcy</h2>
+<details class="settings-panel">
+  <summary id="excludedSummary">
+    Wykluczeni wykonawcy
+  </summary>
 
   <p class="hint">
     Nie pokazuj utworów tych wykonawców.
@@ -548,7 +448,7 @@ Jeden utwór w każdej linii."></textarea>
   </div>
 
   <div id="excludedList" class="tags"></div>
-</section>
+</details>
 
 <section id="resultsSection" hidden>
   <div class="results-header">
@@ -575,8 +475,6 @@ const $ = id => document.getElementById(id);
 
 const PREFIX = "taster39_";
 const PAGE_SIZE = 5;
-const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const MAX_IMPORT_TRACKS = 20000;
 
 const norm = s => String(s || "")
   .normalize("NFKD")
@@ -604,10 +502,6 @@ let currentSearchMode = "mixed";
 
 let feedback = new Map();
 let pendingFeedback = new Set();
-
-let importedTracks = [];
-let importedName = "";
-let importKeys = new Set();
 
 function storageKey(name) {
   const owner = currentUser?.id || "guest";
@@ -639,11 +533,6 @@ let excluded = read("excluded", []);
 function setStatus(text, type = "") {
   $("status").textContent = text;
   $("status").className = "status " + type;
-}
-
-function setImportStatus(text, type = "") {
-  $("importStatus").textContent = text;
-  $("importStatus").className = "status " + type;
 }
 
 function setFeedbackStatus(text, type = "") {
@@ -688,10 +577,10 @@ function resetSearchState() {
   pendingFeedback.clear();
 
   $("query").value = "";
+  $("excludeInput").value = "";
   $("discover").disabled = false;
   $("resultsSection").hidden = true;
 
-  clearImport();
   setStatus("");
   setFeedbackStatus("");
 }
@@ -1049,437 +938,15 @@ document.querySelectorAll("[data-example]").forEach(b => {
   };
 });
 
-// IMPORT — INTERFEJS
-
-$("tabCSV").onclick = () => {
-  $("csvPanel").hidden = false;
-  $("pastePanel").hidden = true;
-  $("tabCSV").classList.add("active");
-  $("tabPaste").classList.remove("active");
-};
-
-$("tabPaste").onclick = () => {
-  $("csvPanel").hidden = true;
-  $("pastePanel").hidden = false;
-  $("tabPaste").classList.add("active");
-  $("tabCSV").classList.remove("active");
-};
-
-// PARSER CSV
-
-function parseDelimited(text, delimiter) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let quoted = false;
-
-  text = String(text || "").replace(/^\uFEFF/, "");
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-
-    if (ch === '"') {
-      if (quoted && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else {
-        quoted = !quoted;
-      }
-      continue;
-    }
-
-    if (!quoted && ch === delimiter) {
-      row.push(field);
-      field = "";
-      continue;
-    }
-
-    if (!quoted && (ch === "\n" || ch === "\r")) {
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-
-      row.push(field);
-
-      if (row.some(x => x.trim())) rows.push(row);
-
-      row = [];
-      field = "";
-      continue;
-    }
-
-    field += ch;
-  }
-
-  row.push(field);
-
-  if (row.some(x => x.trim())) rows.push(row);
-
-  return rows;
-}
-
-function detectDelimiter(text) {
-  const first = String(text).split(/\r?\n/).slice(0, 5);
-
-  const options = [",", ";", "\t"];
-
-  let best = ",";
-  let bestScore = -1;
-
-  for (const delimiter of options) {
-    const rows = parseDelimited(
-      first.join("\n"), delimiter
-    );
-
-    const widths = rows.map(r => r.length);
-
-    const score =
-      widths.filter(w => w > 1).length * 10 +
-      (widths.length > 1 &&
-       widths.every(w => w === widths[0]) ? 5 : 0);
-
-    if (score > bestScore) {
-      bestScore = score;
-      best = delimiter;
-    }
-  }
-
-  return best;
-}
-
-function columnIndex(headers, candidates) {
-  const normalized = headers.map(norm);
-
-  for (const candidate of candidates) {
-    const index = normalized.indexOf(norm(candidate));
-
-    if (index !== -1) return index;
-  }
-
-  return -1;
-}
-
-function parseCSV(text) {
-  const delimiter = detectDelimiter(text);
-  const rows = parseDelimited(text, delimiter);
-
-  if (rows.length < 2) {
-    throw Error(
-      "Plik nie zawiera wystarczającej liczby wierszy."
-    );
-  }
-
-  const headers = rows[0];
-
-  const nameIndex = columnIndex(headers, [
-    "Track Name", "Track", "Song",
-    "Song Name", "Title", "Nazwa utworu",
-    "Utwór", "Tytuł"
-  ]);
-
-  const artistIndex = columnIndex(headers, [
-    "Artist Name", "Artist", "Artists",
-    "Artist Names", "Wykonawca",
-    "Wykonawcy", "Artysta"
-  ]);
-
-  if (nameIndex === -1 || artistIndex === -1) {
-    throw Error(
-      "Nie rozpoznano kolumn z tytułem i wykonawcą. " +
-      "Potrzebne są np. Track Name i Artist Name."
-    );
-  }
-
-  const result = [];
-
-  for (const row of rows.slice(1)) {
-    const name = String(row[nameIndex] || "").trim();
-    const artist = String(row[artistIndex] || "").trim();
-
-    if (!name || !artist) continue;
-
-    result.push({artist, name});
-
-    if (result.length >= MAX_IMPORT_TRACKS) break;
-  }
-
-  return result;
-}
-
-function parsePasted(text) {
-  const result = [];
-
-  for (const raw of String(text).split(/\r?\n/)) {
-    const line = raw.trim().replace(/^\d+[.)]\s*/, "");
-
-    if (!line) continue;
-
-    const match = line.match(
-      /^(.+?)\s+[-–—]\s+(.+)$/
-    );
-
-    if (!match) continue;
-
-    const artist = match[1].trim();
-    const name = match[2].trim();
-
-    if (artist && name) {
-      result.push({artist, name});
-    }
-
-    if (result.length >= MAX_IMPORT_TRACKS) break;
-  }
-
-  return result;
-}
-
-// IMPORT I PODGLĄD
-
-function finishImport(items, name) {
-  const unique = new Map();
-
-  for (const item of items) {
-    const k = trackKey(item);
-
-    if (k !== "|" && !unique.has(k)) {
-      unique.set(k, item);
-    }
-  }
-
-  if (!unique.size) {
-    throw Error("Nie znaleziono poprawnych utworów.");
-  }
-
-  importedTracks = [...unique.values()];
-  importedName = name;
-
-  importKeys = new Set(importedTracks.map(trackKey));
-
-  $("importSummary").hidden = false;
-
-  $("importCount").textContent =
-    `${importedTracks.length} utworów`;
-
-  $("importDetails").textContent =
-    `${name} · Zaimportowano ${importedTracks.length} ` +
-    "unikalnych utworów. Pełna lista posłuży do " +
-    "wykluczania znanych piosenek.";
-
-  $("importPreview").hidden = true;
-  $("togglePreview").textContent = "Pokaż utwory";
-
-  renderPreview();
-  setImportStatus("Import zakończony.", "success");
-}
-
-function renderPreview() {
-  const box = $("importPreview");
-  box.replaceChildren();
-
-  const shown = importedTracks.slice(0, 200);
-
-  shown.forEach((t, i) => {
-    const div = document.createElement("div");
-
-    div.className = "preview-item";
-    div.textContent = `${i + 1}. ${t.artist} — ${t.name}`;
-
-    box.append(div);
-  });
-
-  if (importedTracks.length > 200) {
-    const note = document.createElement("div");
-
-    note.className = "hint";
-    note.textContent =
-      `Podgląd pokazuje 200 z ${importedTracks.length} utworów.`;
-
-    box.append(note);
-  }
-}
-
-$("togglePreview").onclick = () => {
-  const preview = $("importPreview");
-
-  preview.hidden = !preview.hidden;
-
-  $("togglePreview").textContent = preview.hidden
-    ? "Pokaż utwory"
-    : "Ukryj utwory";
-};
-
-function clearImport() {
-  importedTracks = [];
-  importedName = "";
-  importKeys.clear();
-
-  $("csvFile").value = "";
-  $("pasteTracks").value = "";
-  $("importSummary").hidden = true;
-  $("importPreview").replaceChildren();
-
-  setImportStatus("");
-}
-
-$("clearImport").onclick = () => {
-  clearImport();
-  setImportStatus("Usunięto zaimportowaną playlistę.");
-};
-
-$("importCSV").onclick = async () => {
-  const file = $("csvFile").files[0];
-
-  if (!file) {
-    setImportStatus("Najpierw wybierz plik.", "error");
-    return;
-  }
-
-  if (file.size > MAX_FILE_BYTES) {
-    setImportStatus(
-      "Plik jest zbyt duży. Maksymalnie 8 MB.",
-      "error"
-    );
-    return;
-  }
-
-  const owner = accountGeneration;
-
-  try {
-    setImportStatus("Odczytuję plik...");
-
-    const text = await file.text();
-
-    if (owner !== accountGeneration) return;
-
-    finishImport(parseCSV(text), file.name);
-
-  } catch (e) {
-    if (owner === accountGeneration) {
-      setImportStatus(e.message, "error");
-    }
-  }
-};
-
-$("importPaste").onclick = () => {
-  try {
-    finishImport(
-      parsePasted($("pasteTracks").value),
-      "Wklejona lista"
-    );
-  } catch (e) {
-    setImportStatus(e.message, "error");
-  }
-};
-
-// PRÓBKA PLAYLISTY
-
-function samplePlaylist(items, count = 16) {
-  if (items.length <= count) return items.slice();
-
-  const byArtist = new Map();
-
-  for (const t of items) {
-    const artist = norm(t.artist);
-
-    if (!byArtist.has(artist)) {
-      byArtist.set(artist, []);
-    }
-
-    byArtist.get(artist).push(t);
-  }
-
-  const rankedArtists = [...byArtist.entries()]
-    .sort((a, b) => b[1].length - a[1].length);
-
-  const selected = [];
-  const used = new Set();
-
-  function add(t) {
-    const k = trackKey(t);
-
-    if (used.has(k)) return false;
-
-    used.add(k);
-    selected.push(t);
-
-    return true;
-  }
-
-  const dominantSlots = Math.floor(count / 3);
-
-  for (const [, artistTracks] of rankedArtists) {
-    if (selected.length >= dominantSlots) break;
-
-    add(artistTracks[
-      Math.floor(artistTracks.length / 2)
-    ]);
-  }
-
-  const positions = Array.from(
-    {length: count * 3},
-    (_, i) => Math.round(
-      i * (items.length - 1) / (count * 3 - 1)
-    )
-  );
-
-  for (const pos of positions) {
-    if (selected.length >= count) break;
-
-    add(items[pos]);
-  }
-
-  for (const t of items) {
-    if (selected.length >= count) break;
-
-    add(t);
-  }
-
-  return selected.slice(0, count);
-}
-
-function buildPlaylistQuery(description) {
-  if (!importedTracks.length) return description;
-
-  const sample = samplePlaylist(importedTracks, 16);
-
-  const header = [
-    "Znajdź nowe utwory pasujące brzmieniem do mojej playlisty.",
-    "Playlista: " + importedName,
-    "Utwory referencyjne:"
-  ];
-
-  const tail = [
-    "Preferencje: " +
-      (description || "Najlepsze dopasowanie muzyczne."),
-    "Nie proponuj utworów z podanej listy."
-  ];
-
-  const chosen = [];
-
-  for (const t of sample) {
-    const line = `${t.artist} - ${t.name}`;
-
-    const candidate = [
-      ...header,
-      ...chosen,
-      line,
-      ...tail
-    ].join("\n");
-
-    if (candidate.length > 2400) break;
-
-    chosen.push(line);
-  }
-
-  return [
-    ...header,
-    ...chosen,
-    ...tail
-  ].join("\n").slice(0, 3000);
-}
-
 // WYKLUCZENI WYKONAWCY
 
 function renderExcluded() {
   $("excludedList").replaceChildren();
+
+  $("excludedSummary").textContent =
+    excluded.length
+      ? `Wykluczeni wykonawcy (${excluded.length})`
+      : "Wykluczeni wykonawcy";
 
   if (!excluded.length) {
     $("excludedList").textContent = "Brak wykluczeń.";
@@ -1550,8 +1017,6 @@ function visibleTracks() {
     if (feedback.get(trackKey(t)) === "no_match") {
       return false;
     }
-
-    if (importKeys.has(trackKey(t))) return false;
 
     return !excluded.some(
       a => norm(a) === norm(t.artist)
@@ -1743,11 +1208,11 @@ function renderPage() {
 // WYSZUKIWANIE
 
 async function discover() {
-  const description = $("query").value.trim();
+  const query = $("query").value.trim();
 
-  if (!description && !importedTracks.length) {
+  if (!query) {
     setStatus(
-      "Opisz klimat, podaj utwór lub zaimportuj playlistę.",
+      "Opisz klimat lub podaj utwór.",
       "error"
     );
     return;
@@ -1767,10 +1232,6 @@ async function discover() {
   setFeedbackStatus("");
 
   try {
-    const query = importedTracks.length
-      ? buildPlaylistQuery(description)
-      : description;
-
     currentContext = query;
     currentSearchMode = searchMode;
 
