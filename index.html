@@ -41,7 +41,11 @@ button {
 }
 
 button:hover { border-color: #999; }
-button:disabled { opacity: .5; cursor: not-allowed; }
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
 
 button.primary {
   background: var(--red);
@@ -176,8 +180,17 @@ summary { cursor: pointer; }
 }
 
 .mode { padding: 13px 7px; }
-.mode strong { display: block; font-size: 13px; }
-.mode small { display: block; color: #aaa; font-size: 11px; }
+
+.mode strong {
+  display: block;
+  font-size: 13px;
+}
+
+.mode small {
+  display: block;
+  color: #aaa;
+  font-size: 11px;
+}
 
 .full { width: 100%; }
 
@@ -187,28 +200,8 @@ summary { cursor: pointer; }
   margin: 12px 0 0;
 }
 
-.status:empty { display: none; }
-
 .success { color: #a0e4b7; }
 .error { color: #ff9999; }
-
-.settings-panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 14px 17px;
-  margin: 0 0 17px;
-}
-
-.settings-panel summary {
-  font-size: 13px;
-  color: #ccc;
-  font-weight: 500;
-}
-
-.settings-panel[open] summary {
-  margin-bottom: 12px;
-}
 
 .settings {
   display: flex;
@@ -216,7 +209,10 @@ summary { cursor: pointer; }
   margin-top: 12px;
 }
 
-.settings input { flex: 1; min-width: 0; }
+.settings input {
+  flex: 1;
+  min-width: 0;
+}
 
 .tags {
   display: flex;
@@ -236,11 +232,18 @@ summary { cursor: pointer; }
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin: 24px 0 14px;
+  margin: 28px 0 14px;
 }
 
-.results-header h2 { margin: 0; font-size: 21px; }
-.counter { color: #999; font-size: 12px; }
+.results-header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.counter {
+  color: #999;
+  font-size: 12px;
+}
 
 .track {
   display: flex;
@@ -271,7 +274,10 @@ summary { cursor: pointer; }
   object-fit: cover;
 }
 
-.track-body { flex: 1; min-width: 0; }
+.track-body {
+  flex: 1;
+  min-width: 0;
+}
 
 .track-title {
   font-size: 16px;
@@ -321,7 +327,9 @@ summary { cursor: pointer; }
   margin: 20px 0;
 }
 
-.pagination button { min-width: 40px; }
+.pagination button {
+  min-width: 40px;
+}
 
 footer {
   color: #777;
@@ -331,27 +339,42 @@ footer {
 }
 
 @media(max-width: 550px) {
-  main { padding: 17px 11px 60px; }
+  main {
+    padding: 17px 11px 60px;
+  }
+
   .logo { font-size: 35px; }
   .panel { padding: 14px; }
   .modes { gap: 5px; }
   .mode { padding: 10px 3px; }
   .mode strong { font-size: 11px; }
   .mode small { font-size: 10px; }
-  .track { gap: 10px; padding: 11px; }
+
+  .track {
+    gap: 10px;
+    padding: 11px;
+  }
+
   .cover {
     width: 78px;
     height: 78px;
     flex-basis: 78px;
   }
+
   .track-title { font-size: 14px; }
+
   .actions button {
     font-size: 11px;
     padding: 7px 8px;
   }
+
   .account button {
     font-size: 11px;
     padding: 8px;
+  }
+
+  textarea, input {
+    font-size: 16px;
   }
 }
 </style>
@@ -363,7 +386,7 @@ footer {
 <header>
   <div>
     <div class="logo">Taste<span>r</span></div>
-    <div class="version">MUSIC DISCOVERY · 3.9.1</div>
+    <div class="version">MUSIC DISCOVERY · 3.9.2</div>
   </div>
 
   <div class="account">
@@ -385,7 +408,8 @@ footer {
 <section class="panel">
   <h2>Znajdź nowe utwory</h2>
 
-  <textarea id="query" placeholder="Opisz klimat, np. nocny underground, melancholijny rap...
+  <textarea id="query" maxlength="2800"
+    placeholder="Opisz klimat, np. nocny underground, melancholijny rap...
 
 Albo wpisz:
 Podziemie Fan - Co noc crush"></textarea>
@@ -405,6 +429,11 @@ Podziemie Fan - Co noc crush"></textarea>
     <button class="example"
       data-example="late night atmospheric R&B">
       Nocny R&B
+    </button>
+
+    <button class="example"
+      data-example="Travis Scott - MAFIA">
+      Travis Scott — MAFIA
     </button>
   </details>
 
@@ -432,10 +461,8 @@ Podziemie Fan - Co noc crush"></textarea>
   <p id="status" class="status" role="status"></p>
 </section>
 
-<details class="settings-panel">
-  <summary id="excludedSummary">
-    Wykluczeni wykonawcy
-  </summary>
+<section class="panel">
+  <h2>Wykluczeni wykonawcy</h2>
 
   <p class="hint">
     Nie pokazuj utworów tych wykonawców.
@@ -443,12 +470,14 @@ Podziemie Fan - Co noc crush"></textarea>
   </p>
 
   <div class="settings">
-    <input id="excludeInput" placeholder="Nazwa wykonawcy">
+    <input id="excludeInput"
+      placeholder="Nazwa wykonawcy">
+
     <button id="addExclude">Dodaj</button>
   </div>
 
   <div id="excludedList" class="tags"></div>
-</details>
+</section>
 
 <section id="resultsSection" hidden>
   <div class="results-header">
@@ -479,8 +508,9 @@ const PAGE_SIZE = 5;
 const norm = s => String(s || "")
   .normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "")
-  .replace(/ł/g, "l")
   .toLowerCase()
+  .replace(/ł/g, "l")
+  .replace(/travi\$\s+scott/g, "travis scott")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
@@ -505,6 +535,7 @@ let pendingFeedback = new Set();
 
 function storageKey(name) {
   const owner = currentUser?.id || "guest";
+
   return PREFIX + owner + "_" + name;
 }
 
@@ -537,7 +568,9 @@ function setStatus(text, type = "") {
 
 function setFeedbackStatus(text, type = "") {
   $("feedbackStatus").textContent = text;
-  $("feedbackStatus").className = "status " + type;
+
+  $("feedbackStatus").className =
+    "status " + type;
 }
 
 // KONTA I LOGOWANIE
@@ -559,6 +592,7 @@ function renderAccount() {
 
     $("accountStatus").textContent =
       "Pamięć konta aktywna";
+
   } else {
     $("accountStatus").textContent =
       accountReady
@@ -573,13 +607,16 @@ function resetSearchState() {
   tracks = [];
   page = 0;
   currentContext = "";
+
   feedback.clear();
   pendingFeedback.clear();
 
   $("query").value = "";
-  $("excludeInput").value = "";
   $("discover").disabled = false;
   $("resultsSection").hidden = true;
+
+  $("tracks").replaceChildren();
+  $("pagination").replaceChildren();
 
   setStatus("");
   setFeedbackStatus("");
@@ -646,6 +683,7 @@ async function initAuth() {
     if (error) throw error;
 
     accountReady = true;
+
     applySession(data.session);
 
     const subscription = db.auth.onAuthStateChange(
@@ -678,6 +716,7 @@ async function initAuth() {
 
   } catch (e) {
     accountReady = false;
+
     renderAccount();
 
     $("accountStatus").textContent =
@@ -689,12 +728,14 @@ $("login").onclick = async () => {
   if (!db || !accountReady) return;
 
   $("login").disabled = true;
+
   $("accountStatus").textContent =
     "Przekierowanie do Spotify...";
 
   try {
     const {error} = await db.auth.signInWithOAuth({
       provider: "spotify",
+
       options: {
         redirectTo: location.origin + "/",
         scopes: "user-read-email user-read-private"
@@ -728,6 +769,7 @@ $("logout").onclick = async () => {
   } catch (e) {
     $("accountStatus").textContent =
       "Błąd wylogowania: " + e.message;
+
   } finally {
     $("logout").disabled = false;
   }
@@ -767,10 +809,13 @@ async function loadFeedback(context, searchMode) {
     return result;
   }
 
-  if (!db) throw Error("Brak połączenia z bazą.");
+  if (!db) {
+    throw Error("Brak połączenia z bazą.");
+  }
 
   const userId = currentUser.id;
   const limit = 500;
+
   let offset = 0;
 
   while (true) {
@@ -816,12 +861,15 @@ async function storeFeedback(t, reaction) {
   const searchId = generation;
 
   const pendingKey = feedbackKey(
-    t, context, searchMode
+    t,
+    context,
+    searchMode
   );
 
   if (pendingFeedback.has(pendingKey)) return;
 
   pendingFeedback.add(pendingKey);
+
   renderPage();
 
   const row = {
@@ -885,7 +933,7 @@ async function storeFeedback(t, reaction) {
 
     setFeedbackStatus(
       owner
-        ? "Zapisano reakcję na Twoim koncie."
+        ? "Zapisano reakcję. Uwzględnię ją w kolejnych wyszukiwaniach."
         : "Zapisano lokalnie w trybie gościa.",
       "success"
     );
@@ -900,12 +948,14 @@ async function storeFeedback(t, reaction) {
         "error"
       );
     }
+
   } finally {
     if (
       accountId === accountGeneration &&
       searchId === generation
     ) {
       pendingFeedback.delete(pendingKey);
+
       renderPage();
     }
   }
@@ -925,6 +975,7 @@ function renderModes() {
 document.querySelectorAll(".mode").forEach(b => {
   b.onclick = () => {
     mode = b.dataset.mode;
+
     save("mode", mode);
     renderModes();
   };
@@ -943,13 +994,10 @@ document.querySelectorAll("[data-example]").forEach(b => {
 function renderExcluded() {
   $("excludedList").replaceChildren();
 
-  $("excludedSummary").textContent =
-    excluded.length
-      ? `Wykluczeni wykonawcy (${excluded.length})`
-      : "Wykluczeni wykonawcy";
-
   if (!excluded.length) {
-    $("excludedList").textContent = "Brak wykluczeń.";
+    $("excludedList").textContent =
+      "Brak wykluczeń.";
+
     return;
   }
 
@@ -963,6 +1011,7 @@ function renderExcluded() {
       excluded = excluded.filter(x => x !== artist);
 
       save("excluded", excluded);
+
       renderExcluded();
       renderPage();
     };
@@ -978,6 +1027,7 @@ function addExclude() {
 
   if (!excluded.some(x => norm(x) === norm(value))) {
     excluded.push(value);
+
     save("excluded", excluded);
   }
 
@@ -1049,6 +1099,7 @@ function createCard(t, index) {
   }
 
   const body = document.createElement("div");
+
   body.className = "track-body";
 
   const title = document.createElement("div");
@@ -1064,6 +1115,7 @@ function createCard(t, index) {
   const rating = document.createElement("div");
 
   rating.className = "rating";
+
   rating.textContent =
     `${Math.round(t.score ?? t.aiFit ?? 0)}/100`;
 
@@ -1116,7 +1168,13 @@ function createCard(t, index) {
     pending
   );
 
-  body.append(title, artist, rating, actions);
+  body.append(
+    title,
+    artist,
+    rating,
+    actions
+  );
+
   card.append(cover, body);
 
   return card;
@@ -1125,7 +1183,9 @@ function createCard(t, index) {
 function renderPage() {
   const all = visibleTracks();
 
-  const pages = Math.ceil(all.length / PAGE_SIZE);
+  const pages = Math.ceil(
+    all.length / PAGE_SIZE
+  );
 
   page = Math.min(
     page,
@@ -1133,9 +1193,14 @@ function renderPage() {
   );
 
   const start = page * PAGE_SIZE;
-  const items = all.slice(start, start + PAGE_SIZE);
+
+  const items = all.slice(
+    start,
+    start + PAGE_SIZE
+  );
 
   $("resultsSection").hidden = !tracks.length;
+
   $("tracks").replaceChildren();
 
   items.forEach((t, i) => {
@@ -1148,6 +1213,7 @@ function renderPage() {
     const note = document.createElement("p");
 
     note.className = "hint";
+
     note.textContent =
       "Brak pozostałych rekomendacji w tym wyszukiwaniu.";
 
@@ -1185,7 +1251,9 @@ function renderPage() {
     nav.append(b);
   }
 
-  if (page > 0) addNav("←", page - 1);
+  if (page > 0) {
+    addNav("←", page - 1);
+  }
 
   const first = Math.max(
     0,
@@ -1197,7 +1265,11 @@ function renderPage() {
     i < Math.min(pages, first + 5);
     i++
   ) {
-    addNav(String(i + 1), i, i === page);
+    addNav(
+      String(i + 1),
+      i,
+      i === page
+    );
   }
 
   if (page < pages - 1) {
@@ -1205,27 +1277,30 @@ function renderPage() {
   }
 }
 
-// WYSZUKIWANIE
+// WYSZUKIWANIE Z PERSONALIZACJĄ
 
 async function discover() {
   const query = $("query").value.trim();
 
   if (!query) {
     setStatus(
-      "Opisz klimat lub podaj utwór.",
+      "Opisz klimat, podaj wykonawcę lub utwór.",
       "error"
     );
+
     return;
   }
 
   const id = ++generation;
   const searchMode = mode;
+  const owner = currentUser?.id || null;
 
   $("discover").disabled = true;
   $("resultsSection").hidden = true;
 
   tracks = [];
   page = 0;
+
   feedback.clear();
   pendingFeedback.clear();
 
@@ -1236,9 +1311,33 @@ async function discover() {
     currentSearchMode = searchMode;
 
     setStatus(
-      "Analizuję podobieństwa Last.fm, " +
-      "następnie Groq tworzy rekomendacje..."
+      owner
+        ? "Analizuję Last.fm, pamięć konta i dopasowanie muzyczne..."
+        : "Analizuję podobieństwa Last.fm i tworzę rekomendacje..."
     );
+
+    const headers = {};
+
+    if (db && owner) {
+      const {data, error} =
+        await db.auth.getSession();
+
+      if (error) throw error;
+
+      if (
+        !data.session?.access_token ||
+        data.session.user.id !== owner
+      ) {
+        throw Error(
+          "Sesja wygasła. Zaloguj się ponownie."
+        );
+      }
+
+      headers.Authorization =
+        "Bearer " + data.session.access_token;
+    }
+
+    if (id !== generation) return;
 
     const feedbackPromise = loadFeedback(
       query,
@@ -1252,7 +1351,7 @@ async function discover() {
 
     const timer = setTimeout(
       () => controller.abort(),
-      55000
+      60000
     );
 
     let data;
@@ -1263,7 +1362,11 @@ async function discover() {
           q: query,
           mode: searchMode
         }),
-        {signal: controller.signal}
+        {
+          signal: controller.signal,
+          headers,
+          cache: "no-store"
+        }
       );
 
       data = await response.json();
@@ -1273,6 +1376,7 @@ async function discover() {
           data.error || `HTTP ${response.status}`
         );
       }
+
     } finally {
       clearTimeout(timer);
     }
@@ -1285,9 +1389,10 @@ async function discover() {
 
     if (saved.error) {
       setFeedbackStatus(
-        "Nie udało się odczytać pamięci konta.",
+        "Nie udało się odczytać pamięci reakcji.",
         "error"
       );
+
     } else {
       feedback = saved.result;
     }
@@ -1298,11 +1403,44 @@ async function discover() {
 
     const count = visibleTracks().length;
 
+    const diagnostics = data.diagnostics || {};
+
+    console.log(
+      "Taster diagnostics:",
+      diagnostics
+    );
+
+    if (diagnostics.memoryError) {
+      $("accountStatus").textContent =
+        "Pamięć AI chwilowo niedostępna";
+
+    } else if (
+      diagnostics.personalizationApplied
+    ) {
+      $("accountStatus").textContent =
+        `Pamięć AI: ${diagnostics.memoryUsed} reakcji`;
+
+    } else if (owner) {
+      $("accountStatus").textContent =
+        "Pamięć konta aktywna";
+    }
+
     if (count) {
-      setStatus(
-        `Gotowe. ${count} rekomendacji po filtracji.`,
-        "success"
-      );
+      let message =
+        `Gotowe. ${count} rekomendacji.`;
+
+      if (diagnostics.personalizationApplied) {
+        message +=
+          " Uwzględniono historię Twoich reakcji.";
+      }
+
+      if (diagnostics.groqError) {
+        message +=
+          " Tryb awaryjny Last.fm.";
+      }
+
+      setStatus(message, "success");
+
     } else {
       setStatus(
         "Brak nowych utworów po filtracji. " +
