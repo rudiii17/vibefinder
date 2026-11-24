@@ -1,5 +1,9 @@
 
-const VERSION = "4.0";
+const VERSION = "4.1";
+
+// false = tylko Last.fm
+// true = Last.fm + Groq
+const ENABLE_GROQ = false;
 
 const GROQ_URL =
   "https://api.groq.com/openai/v1/chat/completions";
@@ -31,8 +35,14 @@ function uniqueTracks(items) {
     if (!t.artist || !t.name) continue;
 
     const k = key(t);
+    const previous = map.get(k);
 
-    if (!map.has(k)) {
+    if (!previous) {
+      map.set(k, t);
+    } else if (
+      (t.similarity || 0) >
+      (previous.similarity || 0)
+    ) {
       map.set(k, t);
     }
   }
@@ -103,7 +113,9 @@ function parseInput(query) {
 // LAST.FM
 
 async function lastfm(method, params) {
-  if (!process.env.LASTFM_API_KEY) return {};
+  if (!process.env.LASTFM_API_KEY) {
+    throw Error("Brak LASTFM_API_KEY");
+  }
 
   const url =
     "https://ws.audioscrobbler.com/2.0/?" +
@@ -129,7 +141,7 @@ async function similarTracks(seed) {
     const data = await lastfm("track.getsimilar", {
       artist: seed.artist,
       track: seed.name,
-      limit: "40"
+      limit: "50"
     });
 
     return (data.similartracks?.track || [])
@@ -137,7 +149,8 @@ async function similarTracks(seed) {
         artist: t.artist?.name || "",
         name: t.name || "",
         similarity: clamp(Number(t.match) * 100),
-        source: "lastfm"
+        source: "lastfm",
+        origin: "similar_track"
       }))
       .filter(t => t.artist && t.name);
 
@@ -150,7 +163,7 @@ async function similarArtists(artist) {
   try {
     const data = await lastfm("artist.getsimilar", {
       artist,
-      limit: "8"
+      limit: "12"
     });
 
     return (data.similarartists?.artist || [])
@@ -165,19 +178,26 @@ async function similarArtists(artist) {
   }
 }
 
-async function artistTracks(artist, similarity = 50) {
+async function artistTracks(
+  artist,
+  similarity = 50,
+  limit = 7,
+  origin = "similar_artist"
+) {
   try {
     const data = await lastfm("artist.gettoptracks", {
       artist,
-      limit: "5"
+      limit: String(limit)
     });
 
     return (data.toptracks?.track || [])
-      .map(t => ({
+      .map((t, i) => ({
         artist: t.artist?.name || artist,
         name: t.name,
         similarity,
         source: "lastfm",
+        origin,
+        popularityRank: i + 1,
         listeners: Number(t.listeners) || 0
       }))
       .filter(t => t.name);
@@ -203,53 +223,168 @@ async function trackTags(seed) {
   }
 }
 
-async function collectLastfm(parsed) {
-  if (!parsed.reference) {
+async function searchArtist(query) {
+  try {
+    const data = await lastfm("artist.search", {
+      artist: query,
+      limit: "5"
+    });
+
+    const artists =
+      data.results?.artistmatches?.artist || [];
+
+    return artists.find(a =>
+      normalize(a.name) === normalize(query)
+    ) || null;
+
+  } catch {
+    return null;
+  }
+}
+
+async function searchTrack(query) {
+  try {
+    const data = await lastfm("track.search", {
+      track: query,
+      limit: "5"
+    });
+
+    const tracks =
+      data.results?.trackmatches?.track || [];
+
+    const found = tracks.find(t =>
+      normalize(t.name) === normalize(query) ||
+      normalize(t.artist + " " + t.name) ===
+        normalize(query)
+    );
+
+    if (!found) return null;
+
     return {
-      tracks: [],
-      tags: [],
-      artists: []
+      artist: found.artist,
+      name: found.name
+    };
+
+  } catch {
+    return null;
+  }
+}
+
+async function tagTracks(tag) {
+  try {
+    const data = await lastfm("tag.gettoptracks", {
+      tag,
+      limit: "50"
+    });
+
+    return (data.tracks?.track || [])
+      .map((t, i) => ({
+        artist: t.artist?.name || "",
+        name: t.name || "",
+        similarity: Math.max(35, 65 - i * 0.5),
+        source: "lastfm",
+        origin: "tag"
+      }))
+      .filter(t => t.artist && t.name);
+
+  } catch {
+    return [];
+  }
+}
+
+async function collectLastfm(parsed, mode) {
+  let seed = parsed.reference;
+  let artistSeed = null;
+
+  // Zapytanie bez separatora wykonawca - utwór.
+
+  if (!seed) {
+    const [foundArtist, foundTrack] =
+      await Promise.all([
+        searchArtist(parsed.query),
+        searchTrack(parsed.query)
+      ]);
+
+    if (foundArtist) {
+      artistSeed = foundArtist.name;
+      parsed.type = "artist";
+
+    } else if (foundTrack) {
+      seed = foundTrack;
+      parsed.reference = foundTrack;
+      parsed.type = "track";
+    }
+  }
+
+  // Wyszukiwanie po tagu, gdy nie rozpoznano
+  // konkretnego wykonawcy ani utworu.
+
+  if (!seed && !artistSeed) {
+    const tracks = await tagTracks(parsed.query);
+
+    return {
+      tracks: uniqueTracks(tracks),
+      tags: [parsed.query],
+      artists: [],
+      referenceUnderstood: false
     };
   }
 
-  const seed = parsed.reference;
+  const artist = seed?.artist || artistSeed;
+
+  const ownLimit =
+    mode === "deep" ? 20 : 10;
 
   const [direct, artists, tags, ownTracks] =
     await Promise.all([
-      similarTracks(seed),
-      similarArtists(seed.artist),
-      trackTags(seed),
-      artistTracks(seed.artist, 65)
+      seed ? similarTracks(seed) : Promise.resolve([]),
+
+      similarArtists(artist),
+
+      seed ? trackTags(seed) : Promise.resolve([]),
+
+      artistTracks(
+        artist,
+        65,
+        ownLimit,
+        "same_artist"
+      )
     ]);
 
-  let extra = [];
+  // Rozszerzamy pulę o podobnych wykonawców.
+  // Nie jesteśmy już zależni od Groqa.
 
-  if (direct.length < 25) {
-    const batches = await Promise.all(
-      artists.slice(0, 6).map(a =>
-        artistTracks(
-          a.artist,
-          Math.max(30, a.similarity * 0.8)
-        )
+  const artistLimit =
+    mode === "underground" ? 12 : 10;
+
+  const batches = await Promise.all(
+    artists.slice(0, artistLimit).map(a =>
+      artistTracks(
+        a.artist,
+        Math.max(25, a.similarity * 0.8),
+        mode === "deep" ? 12 : 7
       )
-    );
+    )
+  );
 
-    extra = batches.flat();
-  }
+  const extra = batches.flat();
+
+  const referenceKey = seed ? key(seed) : "";
 
   const tracks = uniqueTracks([
     ...direct,
     ...ownTracks,
     ...extra
   ])
-    .filter(t => key(t) !== key(seed))
+    .filter(t => key(t) !== referenceKey)
     .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, 65);
+    .slice(0, 100);
 
   return {
     tracks,
     tags,
-    artists
+    artists,
+    referenceUnderstood: tracks.length > 0
   };
 }
 
@@ -299,6 +434,7 @@ async function loadMemory(req) {
   const params = new URLSearchParams({
     select:
       "artist,track_name,reaction,search_context,search_mode,created_at",
+
     user_id: "eq." + user.id,
     order: "created_at.desc",
     limit: "300"
@@ -342,8 +478,8 @@ function selectMemory(rows, parsed, mode) {
 
     } else if (
       artist &&
-      previousTokens.join(" ")
-        .includes(artist)
+      (" " + previous + " ")
+        .includes(" " + artist + " ")
     ) {
       relevance = 65;
 
@@ -374,7 +510,7 @@ function selectMemory(rows, parsed, mode) {
     .slice(0, 24);
 }
 
-// GROQ
+// GROQ — KOD ZACHOWANY, DOMYŚLNIE WYŁĄCZONY
 
 function modeRule(mode) {
   if (mode === "underground") {
@@ -404,6 +540,14 @@ Include familiar and unfamiliar artists.
 }
 
 async function groqJSON(prompt, timeout = 15000) {
+  // Dodatkowe zabezpieczenie.
+  // Żadne zapytanie nie wyjdzie do Groqa,
+  // kiedy ENABLE_GROQ jest false.
+
+  if (!ENABLE_GROQ) {
+    throw Error("Groq jest wyłączony");
+  }
+
   if (!process.env.GROQ_API_KEY) {
     throw Error("Brak GROQ_API_KEY");
   }
@@ -424,6 +568,7 @@ async function groqJSON(prompt, timeout = 15000) {
         model: MODEL,
         temperature: 0.4,
         max_completion_tokens: 6000,
+
         response_format: {
           type: "json_object"
         },
@@ -580,7 +725,7 @@ RETURN JSON:
   };
 }
 
-// OCENA KANDYDATÓW
+// OCENA AI — DOMYŚLNIE WYŁĄCZONA
 
 async function rateCandidates(
   parsed,
@@ -700,6 +845,8 @@ function mergeCandidates(lastfmTracks, groqTracks) {
   return [...merged.values()];
 }
 
+// RANKING LAST.FM + PAMIĘĆ
+
 function rankCandidates(
   candidates,
   ratings,
@@ -707,22 +854,16 @@ function rankCandidates(
   memory,
   mode
 ) {
-  const negative = new Set();
-
-  const positive = new Set();
+  const reactions = new Map();
 
   for (const row of memory) {
-    const t = {
+    const k = key({
       artist: row.artist,
       name: row.track_name
-    };
+    });
 
-    if (row.reaction === "no_match") {
-      negative.add(key(t));
-    }
-
-    if (row.reaction === "match") {
-      positive.add(key(t));
+    if (!reactions.has(k)) {
+      reactions.set(k, row.reaction);
     }
   }
 
@@ -732,14 +873,16 @@ function rankCandidates(
 
   return candidates
     .filter(t => key(t) !== referenceKey)
-    .filter(t => !negative.has(key(t)))
+    .filter(t =>
+      reactions.get(key(t)) !== "no_match"
+    )
 
     .map(t => {
       const rated = ratings.get(key(t));
 
       let score;
 
-      if (rated !== undefined) {
+      if (ENABLE_GROQ && rated !== undefined) {
         score = rated;
 
         if (t.fromLastfm) {
@@ -748,29 +891,62 @@ function rankCandidates(
             (t.similarity || 0) * 0.1;
         }
 
-      } else if (t.fit != null) {
+      } else if (
+        ENABLE_GROQ &&
+        t.fit != null
+      ) {
         score = t.fit;
 
       } else {
+        // Ranking niezależny od AI.
+        // Wynik jest heurystyką, a nie pomiarem audio.
+
         score =
-          45 + (t.similarity || 0) * 0.35;
+          35 + (t.similarity || 0) * 0.6;
+
+        if (t.origin === "similar_track") {
+          score += 5;
+        }
       }
 
       if (t.fromLastfm && t.fromGroq) {
         score += 4;
       }
 
-      if (positive.has(key(t))) {
+      if (reactions.get(key(t)) === "match") {
         score += 3;
       }
 
-      if (
-        mode === "underground" &&
-        parsed.reference &&
-        normalize(t.artist) ===
-          normalize(parsed.reference.artist)
-      ) {
-        score -= 5;
+      if (mode === "underground") {
+        if (
+          parsed.reference &&
+          normalize(t.artist) ===
+            normalize(parsed.reference.artist)
+        ) {
+          score -= 5;
+        }
+
+        if (t.listeners > 0) {
+          const penalty = Math.max(
+            0,
+            Math.log10(t.listeners) - 3
+          ) * 2;
+
+          score -= Math.min(8, penalty);
+        }
+      }
+
+      if (mode === "deep") {
+        if (t.popularityRank) {
+          if (t.popularityRank <= 3) {
+            score -= 4;
+          } else {
+            score += Math.min(
+              5,
+              t.popularityRank * 0.4
+            );
+          }
+        }
       }
 
       return {
@@ -780,8 +956,6 @@ function rankCandidates(
       };
     })
 
-    // Odrzucamy wyraźnie nietrafne wyniki,
-    // ale brak oceny AI nie oznacza odrzucenia.
     .filter(t => !t.rated || t.score >= 40)
 
     .sort((a, b) => b.score - a.score);
@@ -842,9 +1016,11 @@ async function appleLookup(t) {
       artist: found.artistName,
       name: found.trackName,
       catalog: "apple",
+
       album: {
         name: found.collectionName || "",
         artist: found.artistName,
+
         artwork: String(
           found.artworkUrl100 || ""
         ).replace(/100x100bb/gi, "600x600bb")
@@ -889,9 +1065,11 @@ async function deezerLookup(t) {
       artist: found.artist.name,
       name: found.title,
       catalog: "deezer",
+
       album: {
         name: found.album?.title || "",
         artist: found.artist.name,
+
         artwork:
           found.album?.cover_big ||
           found.album?.cover_medium ||
@@ -926,7 +1104,6 @@ async function verifyTrack(t) {
     verified: Boolean(found),
     releaseVerified: Boolean(found),
 
-    // Nie udajemy potwierdzenia Spotify.
     spotifyVerified: false,
 
     catalogs,
@@ -935,11 +1112,10 @@ async function verifyTrack(t) {
       name: "",
       artist: t.artist,
       artwork: ""
-    },
+    }
 
-    score: Math.round(
-      clamp(t.score + (found ? 3 : 0))
-    )
+    // Weryfikacja nie zmienia już
+    // oceny podobieństwa muzycznego.
   };
 }
 
@@ -1000,8 +1176,6 @@ function diversify(items, mode, limit = TARGET) {
     }
   }
 
-  // Gdy pula jest mała, różnorodność
-  // nie może wyzerować rekomendacji.
   for (const t of deferred) {
     if (selected.length >= limit) break;
 
@@ -1011,16 +1185,21 @@ function diversify(items, mode, limit = TARGET) {
   return selected;
 }
 
-// WYNIKI KOŃCOWE
+// FORMAT WYNIKÓW
 
 function formatTrack(t) {
   return {
     artist: t.artist,
     name: t.name,
     score: t.score,
+
+    // Zachowane dla kompatybilności z frontendem.
     aiFit: t.score,
 
     source: t.source,
+    origin: t.origin || null,
+
+    similarity: t.similarity ?? null,
 
     verified: Boolean(t.verified),
     releaseVerified: Boolean(t.releaseVerified),
@@ -1082,25 +1261,25 @@ module.exports = async function handler(req, res) {
   try {
     const parsed = parseInput(query);
 
-    // Last.fm działa niezależnie
-    // od pamięci i Groq.
+    // Last.fm i Supabase działają równolegle.
 
-    const lastfmPromise =
-      collectLastfm(parsed).catch(e => {
+    const [lfm, memoryRows] = await Promise.all([
+      collectLastfm(parsed, mode).catch(e => {
         errors.lastfm = e.message;
 
         return {
           tracks: [],
           tags: [],
-          artists: []
+          artists: [],
+          referenceUnderstood: false
         };
-      });
+      }),
 
-    const memoryRows = await loadMemory(req)
-      .catch(e => {
+      loadMemory(req).catch(e => {
         errors.memory = e.message;
         return [];
-      });
+      })
+    ]);
 
     const memory = selectMemory(
       memoryRows,
@@ -1108,41 +1287,43 @@ module.exports = async function handler(req, res) {
       mode
     );
 
-    // Groq generuje własną listę,
-    // bez sugerowania się Last.fm.
+    let ai = {
+      tracks: [],
+      scene: "",
+      referenceUnderstood: false
+    };
 
-    const groqPromise = generateGroq(
-      parsed,
-      mode,
-      memory
-    ).catch(e => {
-      errors.groq = e.message;
+    let groqTracks = [];
+    let refillCount = 0;
+    let ratings = new Map();
 
-      return {
-        tracks: [],
-        scene: "",
-        referenceUnderstood: false
-      };
-    });
+    // GROQ — GENEROWANIE
+    // Cały blok pomijany, gdy false.
 
-    const [lfm, ai] = await Promise.all([
-      lastfmPromise,
-      groqPromise
-    ]);
+    if (ENABLE_GROQ) {
+      try {
+        ai = await generateGroq(
+          parsed,
+          mode,
+          memory
+        );
 
-    let groqTracks = ai.tracks;
+        groqTracks = ai.tracks;
+
+      } catch (e) {
+        errors.groq = e.message;
+      }
+    }
 
     let candidates = mergeCandidates(
       lfm.tracks,
       groqTracks
     );
 
-    // Dodatkowa próba, jeśli Groq
-    // zwrócił pustą lub bardzo małą listę.
-
-    let refillCount = 0;
+    // GROQ — UZUPEŁNIANIE
 
     if (
+      ENABLE_GROQ &&
       (
         groqTracks.length < 8 ||
         candidates.length < TARGET
@@ -1176,17 +1357,19 @@ module.exports = async function handler(req, res) {
 
     if (!candidates.length) {
       throw Error(
-        "Źródła nie zwróciły kandydatów. " +
-        "Spróbuj dokładniej opisać klimat."
+        errors.lastfm ||
+        "Nie znaleziono utworów. " +
+        "Podaj wykonawcę, wykonawcę - utwór " +
+        "lub tag muzyczny Last.fm."
       );
     }
 
-    // Wspólna ocena obu źródeł.
-    // Brak odpowiedzi nie kasuje kandydatów.
+    // GROQ — OCENIANIE
 
-    let ratings = new Map();
-
-    if (Date.now() - started < 24000) {
+    if (
+      ENABLE_GROQ &&
+      Date.now() - started < 24000
+    ) {
       try {
         ratings = await rateCandidates(
           parsed,
@@ -1201,6 +1384,8 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // RANKING
+
     let ranked = rankCandidates(
       candidates,
       ratings,
@@ -1209,9 +1394,7 @@ module.exports = async function handler(req, res) {
       mode
     );
 
-    // Weryfikacja dopiero po rankingu.
-    // Brak wyniku katalogowego nie oznacza,
-    // że utwór na pewno nie istnieje.
+    // WERYFIKACJA
 
     const verificationPool = diversify(
       ranked,
@@ -1221,9 +1404,9 @@ module.exports = async function handler(req, res) {
 
     let checked = [];
 
-    if (Date.now() - started < 39000) {
+    if (Date.now() - started < 35000) {
       checked = await verifyBatch(
-        verificationPool.slice(0, 24),
+        verificationPool,
         8
       );
     }
@@ -1246,15 +1429,15 @@ module.exports = async function handler(req, res) {
       }
     );
 
-    // Potwierdzenie katalogowe daje przewagę,
-    // ale nie zastępuje podobieństwa muzycznego.
+    // Potwierdzone wydania dostają niewielką
+    // przewagę w kolejności, ale nie w ocenie.
 
     ranked.sort((a, b) => {
       const scoreA =
-        a.score + (a.verified ? 5 : 0);
+        a.score + (a.verified ? 3 : 0);
 
       const scoreB =
-        b.score + (b.verified ? 5 : 0);
+        b.score + (b.verified ? 3 : 0);
 
       return scoreB - scoreA;
     });
@@ -1269,14 +1452,21 @@ module.exports = async function handler(req, res) {
       status: "ok",
       version: VERSION,
 
+      engine: ENABLE_GROQ
+        ? "lastfm+groq"
+        : "lastfm-only",
+
       type: parsed.type,
 
       tracks,
 
       diagnostics: {
+        groqEnabled: ENABLE_GROQ,
+
         reference: parsed.reference,
 
         referenceUnderstood:
+          lfm.referenceUnderstood ||
           ai.referenceUnderstood,
 
         scene: ai.scene,
@@ -1286,11 +1476,15 @@ module.exports = async function handler(req, res) {
 
         lastfmTags: lfm.tags,
 
+        similarArtists:
+          lfm.artists.slice(0, 12),
+
         lastfmPreview:
-          lfm.tracks.slice(0, 10).map(t => ({
+          lfm.tracks.slice(0, 15).map(t => ({
             artist: t.artist,
             name: t.name,
-            similarity: t.similarity
+            similarity: t.similarity,
+            origin: t.origin
           })),
 
         groqDiscoveries:
@@ -1332,7 +1526,14 @@ module.exports = async function handler(req, res) {
           memory.length,
 
         personalizationApplied:
-          memory.length > 0,
+          memory.some(row =>
+            candidates.some(t =>
+              key(t) === key({
+                artist: row.artist,
+                name: row.track_name
+              })
+            )
+          ),
 
         memoryError:
           errors.memory || null,
@@ -1352,7 +1553,9 @@ module.exports = async function handler(req, res) {
       status: "error",
       version: VERSION,
       error: error.message,
+
       diagnostics: {
+        groqEnabled: ENABLE_GROQ,
         errors,
         durationMs: Date.now() - started
       }
