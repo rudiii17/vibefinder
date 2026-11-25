@@ -3419,6 +3419,328 @@ module.exports = async function handler(req, res) {
       }
     });
   }
+  
+// ============================================
+// TASTER 4.8.2 - SEARCH ANALYTICS
+// ============================================
+
+const ANALYTICS_VERSION = "4.8.2";
+const ANALYTICS_TIMEOUT = 1500;
+
+const originalDiscoverHandler = module.exports;
+
+function analyticsNumber(value) {
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? Math.max(
+        0,
+        Math.min(2147483647, Math.round(number))
+      )
+    : 0;
+}
+
+function analyticsMode(req) {
+  const mode = String(req.query?.mode || "mixed");
+
+  return ["mixed", "underground", "deep"].includes(mode)
+    ? mode
+    : "mixed";
+}
+
+function analyticsType(value) {
+  return [
+    "track",
+    "artist",
+    "top_artist",
+    "vibe",
+    "playlist"
+  ].includes(value)
+    ? value
+    : null;
+}
+
+function analyticsEngine(value) {
+  return [
+    "lastfm",
+    "lastfm+groq-interpreter"
+  ].includes(value)
+    ? value
+    : null;
+}
+
+// Potwierdzenie zalogowanego użytkownika.
+// Sam nagłówek Authorization nie wystarcza.
+
+async function analyticsAuthenticated(req) {
+  const authorization =
+    req.headers?.authorization || "";
+
+  if (!authorization.startsWith("Bearer ")) {
+    return false;
+  }
+
+  const config = supabaseConfig();
+
+  if (!config.url || !config.key) {
+    return false;
+  }
+
+  try {
+    const user = await getJSON(
+      config.url + "/auth/v1/user",
+      {
+        headers: {
+          apikey: config.key,
+          Authorization: authorization
+        }
+      },
+      ANALYTICS_TIMEOUT
+    );
+
+    return Boolean(user?.id);
+
+  } catch {
+    return false;
+  }
+}
+
+// Bezpieczne kategorie błędów.
+// Nie zapisujemy pełnych komunikatów.
+
+function analyticsErrorCode(payload, success) {
+  if (!success) {
+    if (payload?.error === "Brak LASTFM_API_KEY") {
+      return "LASTFM_CONFIG_ERROR";
+    }
+
+    return "DISCOVER_ERROR";
+  }
+
+  const d = payload?.diagnostics || {};
+
+  if (d.groqError) {
+    return "GROQ_INTERPRETER_ERROR";
+  }
+
+  if (d.lastfmErrors > 0) {
+    return "LASTFM_PARTIAL_ERROR";
+  }
+
+  if (d.catalogErrors > 0) {
+    return "CATALOG_PARTIAL_ERROR";
+  }
+
+  if (d.memoryError) {
+    return "MEMORY_ERROR";
+  }
+
+  return null;
+}
+
+// Zapis statystyk do Supabase.
+// Klucz administracyjny pozostaje na serwerze.
+
+async function saveSearchAnalytics(record) {
+  const config = supabaseConfig();
+
+  const serviceKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+  if (!config.url || !serviceKey) {
+    console.warn(
+      "Taster Analytics: missing configuration"
+    );
+
+    return false;
+  }
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    ANALYTICS_TIMEOUT
+  );
+
+  try {
+    const response = await fetch(
+      config.url + "/rest/v1/search_analytics",
+      {
+        method: "POST",
+
+        headers: {
+          apikey: serviceKey,
+          Authorization: "Bearer " + serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+
+        body: JSON.stringify(record),
+
+        signal: controller.signal
+      }
+    );
+
+    if (!response.ok) {
+      console.warn(
+        "Taster Analytics: HTTP " + response.status
+      );
+
+      return false;
+    }
+
+    return true;
+
+  } catch {
+    console.warn(
+      "Taster Analytics: insert failed"
+    );
+
+    return false;
+
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Rozszerzenie istniejącego endpointu.
+// Silnik rekomendacji 4.8 pozostaje bez zmian.
+
+module.exports = async function discoverWithAnalytics(
+  req,
+  res
+) {
+  const started = Date.now();
+
+  const validSearch =
+    req.method === "GET" &&
+    Boolean(
+      String(req.query?.q || "").trim()
+    );
+
+  if (!validSearch) {
+    return originalDiscoverHandler(req, res);
+  }
+
+  const authenticatedPromise =
+    analyticsAuthenticated(req);
+
+  const originalJSON = res.json;
+
+  let analyticsWritten = false;
+
+  res.json = async function analyticsJSON(payload) {
+    if (analyticsWritten) {
+      return originalJSON.call(res, payload);
+    }
+
+    analyticsWritten = true;
+
+    const duration = Date.now() - started;
+
+    try {
+      const diagnostics =
+        payload?.diagnostics || {};
+
+      const groq =
+        diagnostics.groqUsage || {};
+
+      const tracks =
+        Array.isArray(payload?.tracks)
+          ? payload.tracks
+          : [];
+
+      const success =
+        payload?.status === "ok" &&
+        res.statusCode >= 200 &&
+        res.statusCode < 300;
+
+      const authenticated =
+        await authenticatedPromise;
+
+      const record = {
+        app_version: ANALYTICS_VERSION,
+
+        search_mode: analyticsMode(req),
+
+        search_type: analyticsType(
+          payload?.type
+        ),
+
+        engine: analyticsEngine(
+          payload?.engine
+        ),
+
+        success,
+
+        duration_ms: analyticsNumber(
+          diagnostics.durationMs ?? duration
+        ),
+
+        candidates_count: analyticsNumber(
+          diagnostics.totalCandidates
+        ),
+
+        results_count: analyticsNumber(
+          tracks.length
+        ),
+
+        verified_count: analyticsNumber(
+          tracks.filter(
+            track => track.verified === true
+          ).length
+        ),
+
+        groq_calls: analyticsNumber(
+          groq.calls
+        ),
+
+        groq_tokens: analyticsNumber(
+          groq.totalTokens
+        ),
+
+        lastfm_errors: analyticsNumber(
+          diagnostics.lastfmErrors
+        ),
+
+        catalog_errors: analyticsNumber(
+          diagnostics.catalogErrors
+        ),
+
+        personalization_applied:
+          diagnostics.personalizationApplied === true,
+
+        authenticated,
+
+        error_code: analyticsErrorCode(
+          payload,
+          success
+        )
+      };
+
+      await saveSearchAnalytics(record);
+
+    } catch {
+      console.warn(
+        "Taster Analytics: processing failed"
+      );
+    }
+
+    return originalJSON.call(res, payload);
+  };
+
+  try {
+    return await originalDiscoverHandler(req, res);
+
+  } finally {
+    res.json = originalJSON;
+  }
+};
+
+// ============================================
+// END TASTER 4.8.2
+// ============================================
+
 };
 
 // KONIEC CZĘŚCI 2/2
