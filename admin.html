@@ -1,0 +1,777 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Taster — Admin Panel</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #050505;
+    --panel: #101010;
+    --border: #242424;
+    --text: #ededed;
+    --muted: #888;
+    --red: #f71919;
+    --green: #36bd78;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 30px 22px 60px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 35px;
+}
+
+.logo {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -2px;
+    color: white;
+    text-decoration: none;
+}
+
+.logo span {
+    color: var(--red);
+}
+
+.subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+button, .button {
+    background: #181818;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+button:hover, .button:hover {
+    border-color: var(--red);
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+h1 {
+    font-size: 25px;
+    font-weight: 500;
+    margin: 0 0 8px;
+}
+
+h2 {
+    font-size: 17px;
+    font-weight: 500;
+    margin: 0 0 20px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 22px;
+    margin-top: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.metric {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 20px;
+    min-width: 0;
+}
+
+.metric-label {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.metric-value {
+    font-size: 30px;
+    font-weight: 500;
+    margin-top: 10px;
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+}
+
+.metric-note {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.chart {
+    display: flex;
+    align-items: stretch;
+    height: 190px;
+    gap: 12px;
+    padding-top: 15px;
+}
+
+.chart-column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-value {
+    font-size: 12px;
+    color: #ccc;
+}
+
+.chart-bar {
+    background: var(--red);
+    width: 75%;
+    max-width: 48px;
+    border-radius: 5px 5px 2px 2px;
+    min-height: 2px;
+}
+
+.chart-label {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.mode-row {
+    margin-bottom: 22px;
+}
+
+.mode-row:last-child {
+    margin-bottom: 0;
+}
+
+.mode-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 9px;
+}
+
+.progress {
+    background: #252525;
+    height: 7px;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    background: var(--red);
+    height: 100%;
+    border-radius: 20px;
+}
+
+.mode-note {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.stat-row:last-child {
+    border-bottom: none;
+}
+
+.stat-row span:first-child {
+    color: #aaa;
+}
+
+.status {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 16px;
+}
+
+.error {
+    color: #ff6868;
+}
+
+footer {
+    margin-top: 30px;
+    text-align: center;
+    color: #666;
+    font-size: 11px;
+}
+
+@media (max-width: 650px) {
+    main {
+        padding: 22px 15px 40px;
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 9px;
+    }
+
+    .metric {
+        padding: 15px;
+    }
+
+    .metric-value {
+        font-size: 25px;
+    }
+
+    .section {
+        padding: 17px;
+    }
+
+    .chart {
+        gap: 6px;
+        height: 165px;
+    }
+
+    .chart-label {
+        font-size: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <div>
+        <a class="logo" href="/">Taste<span>r</span></a>
+        <div class="subtitle">Administration Panel</div>
+    </div>
+
+    <a class="button" href="/">Wróć do aplikacji</a>
+</header>
+
+<div id="accessPanel" class="section">
+    <h2>Weryfikacja dostępu</h2>
+
+    <p id="accessMessage" class="muted">
+        Sprawdzanie sesji administratora...
+    </p>
+
+    <a id="loginLink" class="button" href="/" hidden>
+        Przejdź do logowania
+    </a>
+</div>
+
+<div id="dashboard" hidden>
+
+    <div class="topbar">
+        <div>
+            <h1>Przegląd aplikacji</h1>
+            <div class="muted">
+                Statystyki techniczne z ostatnich 30 dni
+            </div>
+        </div>
+
+        <button id="refresh">Odśwież dane</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="grid">
+
+        <div class="metric">
+            <div class="metric-label">Użytkownicy</div>
+            <div class="metric-value" id="users">—</div>
+            <div class="metric-note">Wszystkie konta</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Wyszukiwania</div>
+            <div class="metric-value" id="searches">—</div>
+            <div class="metric-note">Ostatnie 30 dni</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Pozytywne reakcje</div>
+            <div class="metric-value" id="approval">—</div>
+            <div class="metric-note">Wszystkie zapisane oceny</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Średni czas odpowiedzi</div>
+            <div class="metric-value" id="duration">—</div>
+            <div class="metric-note">Udane wyszukiwania</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Zapisane oceny</div>
+            <div class="metric-value" id="rated">—</div>
+            <div class="metric-note">Cały okres</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Nieudane wyszukiwania</div>
+            <div class="metric-value" id="errors">—</div>
+            <div class="metric-note">Ostatnie 30 dni</div>
+        </div>
+
+    </div>
+
+    <section class="section">
+        <h2>Aktywność — ostatnie 7 dni</h2>
+        <div id="activity" class="chart"></div>
+        <p class="muted">Dni według czasu UTC.</p>
+    </section>
+
+    <section class="section">
+        <h2>Oceny poszczególnych trybów</h2>
+        <div id="modes"></div>
+    </section>
+
+    <section class="section">
+        <h2>Rekomendacje</h2>
+
+        <div class="stat-row">
+            <span>Zwrócone utwory</span>
+            <strong id="results">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Potwierdzone w katalogach</span>
+            <strong id="verified">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Procent potwierdzonych</span>
+            <strong id="verifiedRate">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Reakcje Pasuje</span>
+            <strong id="positive">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Reakcje Nie pasuje</span>
+            <strong id="negative">—</strong>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Aktywność użytkowników</h2>
+
+        <div class="stat-row">
+            <span>Wyszukiwania zalogowanych</span>
+            <strong id="authenticated">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Wyszukiwania gości</span>
+            <strong id="guests">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Wyszukiwania spersonalizowane</span>
+            <strong id="personalized">—</strong>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Wydajność i wykorzystanie API</h2>
+
+        <div class="stat-row">
+            <span>Zapytania do Groq</span>
+            <strong id="groqCalls">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Wykorzystane tokeny Groq</span>
+            <strong id="groqTokens">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Błędy Last.fm</span>
+            <strong id="lastfmErrors">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Błędy weryfikacji katalogowej</span>
+            <strong id="catalogErrors">—</strong>
+        </div>
+
+        <div class="stat-row">
+            <span>Udane wyszukiwania</span>
+            <strong id="successRate">—</strong>
+        </div>
+    </section>
+
+</div>
+
+<footer>
+    Taster Admin Panel 1.0
+</footer>
+
+</main>
+
+<script type="module">
+
+const $ = id => document.getElementById(id);
+
+let db = null;
+let loading = false;
+
+const format = value =>
+    Number(value || 0).toLocaleString("pl-PL");
+
+const percent = value =>
+    value === null || value === undefined
+        ? "—"
+        : `${value}%`;
+
+const set = (id, value) => {
+    $(id).textContent = value;
+};
+
+const modeNames = {
+    mixed: "Wszystko",
+    underground: "Underground",
+    deep: "Ukryte perełki"
+};
+
+function showAccess(message, login = false) {
+    $("dashboard").hidden = true;
+    $("accessPanel").hidden = false;
+    $("accessMessage").textContent = message;
+    $("loginLink").hidden = !login;
+}
+
+function renderActivity(activity) {
+    const container = $("activity");
+
+    container.replaceChildren();
+
+    const max = Math.max(
+        1,
+        ...activity.map(item => Number(item.searches) || 0)
+    );
+
+    activity.forEach(item => {
+        const column = document.createElement("div");
+        column.className = "chart-column";
+
+        const value = document.createElement("div");
+        value.className = "chart-value";
+        value.textContent = format(item.searches);
+
+        const bar = document.createElement("div");
+        bar.className = "chart-bar";
+
+        const height =
+            (Number(item.searches) || 0) / max * 125;
+
+        bar.style.height = `${Math.max(2, height)}px`;
+
+        const label = document.createElement("div");
+        label.className = "chart-label";
+
+        const date = new Date(item.date + "T12:00:00Z");
+
+        label.textContent = date.toLocaleDateString(
+            "pl-PL",
+            {
+                day: "numeric",
+                month: "numeric",
+                timeZone: "UTC"
+            }
+        );
+
+        column.append(value, bar, label);
+        container.appendChild(column);
+    });
+}
+
+function renderModes(modes) {
+    const container = $("modes");
+
+    container.replaceChildren();
+
+    modes.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "mode-row";
+
+        const header = document.createElement("div");
+        header.className = "mode-header";
+
+        const name = document.createElement("span");
+        name.textContent = modeNames[item.mode] || item.mode;
+
+        const rate = document.createElement("span");
+        rate.textContent = percent(item.approvalRate);
+
+        header.append(name, rate);
+
+        const progress = document.createElement("div");
+        progress.className = "progress";
+
+        const fill = document.createElement("div");
+        fill.className = "progress-fill";
+
+        fill.style.width =
+            `${Math.max(0, Math.min(100,
+                Number(item.approvalRate) || 0
+            ))}%`;
+
+        progress.appendChild(fill);
+
+        const note = document.createElement("div");
+        note.className = "mode-note";
+
+        note.textContent =
+            `${format(item.searches)} wyszukiwań · ` +
+            `${format(item.positive)} pozytywnych · ` +
+            `${format(item.negative)} negatywnych`;
+
+        row.append(header, progress, note);
+        container.appendChild(row);
+    });
+}
+
+function render(data) {
+    const o = data.overview;
+    const f = data.feedback;
+
+    set("users", format(o.users));
+    set("searches", format(o.searches));
+    set("approval", percent(f.approvalRate));
+
+    set(
+        "duration",
+        o.averageDurationMs === null
+            ? "—"
+            : `${(o.averageDurationMs / 1000)
+                .toFixed(1).replace(".", ",")} s`
+    );
+
+    set("rated", format(f.total));
+    set("errors", format(o.failedSearches));
+
+    set("results", format(o.results));
+    set("verified", format(o.verified));
+
+    set(
+        "verifiedRate",
+        o.results
+            ? percent(Math.round(o.verified / o.results * 100))
+            : "—"
+    );
+
+    set("positive", format(f.positive));
+    set("negative", format(f.negative));
+
+    set("authenticated", format(o.authenticatedSearches));
+    set("guests", format(o.guestSearches));
+    set("personalized", format(o.personalizedSearches));
+
+    set("groqCalls", format(o.groqCalls));
+    set("groqTokens", format(o.groqTokens));
+    set("lastfmErrors", format(o.lastfmErrors));
+    set("catalogErrors", format(o.catalogErrors));
+
+    set(
+        "successRate",
+        o.searches
+            ? percent(Math.round(
+                o.successfulSearches / o.searches * 100
+            ))
+            : "—"
+    );
+
+    renderActivity(data.activity || []);
+    renderModes(data.modes || []);
+
+    $("accessPanel").hidden = true;
+    $("dashboard").hidden = false;
+
+    $("status").className = "status";
+
+    set(
+        "status",
+        "Ostatnia aktualizacja: " +
+        new Date().toLocaleTimeString("pl-PL")
+    );
+}
+
+async function loadStats() {
+    if (loading) return;
+
+    loading = true;
+    $("refresh").disabled = true;
+
+    try {
+        const { data, error } = await db.auth.getSession();
+
+        if (error || !data.session) {
+            showAccess(
+                "Zaloguj się na konto administratora w Tasterze.",
+                true
+            );
+            return;
+        }
+
+        const response = await fetch("/api/admin", {
+            cache: "no-store",
+            headers: {
+                Authorization:
+                    `Bearer ${data.session.access_token}`
+            }
+        });
+
+        if (response.status === 401) {
+            showAccess(
+                "Sesja wygasła. Zaloguj się ponownie.",
+                true
+            );
+            return;
+        }
+
+        if (response.status === 403) {
+            showAccess(
+                "Brak uprawnień administratora."
+            );
+            return;
+        }
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "ok") {
+            throw new Error(
+                result.error || "ADMIN_API_ERROR"
+            );
+        }
+
+        render(result);
+
+    } catch (error) {
+        showAccess(
+            "Nie udało się pobrać statystyk: " +
+            error.message
+        );
+
+    } finally {
+        loading = false;
+        $("refresh").disabled = false;
+    }
+}
+
+async function init() {
+    try {
+        const response = await fetch("/api/config", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("CONFIG_ERROR");
+        }
+
+        const config = await response.json();
+
+        if (!config.url || !config.key) {
+            throw new Error("MISSING_CONFIGURATION");
+        }
+
+        const { createClient } = await import(
+            "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+        );
+
+        db = createClient(config.url, config.key, {
+            auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: false,
+                flowType: "pkce"
+            }
+        });
+
+        db.auth.onAuthStateChange((event) => {
+            if (event === "SIGNED_OUT") {
+                showAccess(
+                    "Zostałeś wylogowany.",
+                    true
+                );
+            }
+        });
+
+        await loadStats();
+
+    } catch (error) {
+        showAccess(
+            "Błąd połączenia: " + error.message
+        );
+    }
+}
+
+$("refresh").addEventListener("click", loadStats);
+
+init();
+
+</script>
+</body>
+</html>
