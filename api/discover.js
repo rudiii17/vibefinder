@@ -3156,7 +3156,33 @@ module.exports = async function handler(req, res) {
       candidates.some(t =>
         reactions.has(key(t))
       );
+    await saveSearchAnalytics({
+      app_version: ANALYTICS_VERSION,
+      search_mode: mode,
+      search_type: analyticsType(parsed.type),
+      engine: analyticsEngine(engine),
+      success: true,
+      duration_ms: analyticsNumber(Date.now() - started),
+      candidates_count: candidates.length,
+      results_count: tracks.length,
+      verified_count: tracks.filter(t => t.verified).length,
+      groq_calls: analyticsNumber(stats.groqCalls),
+      groq_tokens: analyticsNumber(stats.groqTotalTokens),
+      lastfm_errors: analyticsNumber(stats.lastfmErrors),
+      catalog_errors: analyticsNumber(stats.catalogErrors),
+      personalization_applied: personalizationApplied,
+      authenticated: await analyticsAuthenticated(req),
+      error_code: analyticsErrorCode({
+        diagnostics: {
+          groqError: errors.interpreter,
+          lastfmErrors: stats.lastfmErrors,
+          catalogErrors: stats.catalogErrors,
+          memoryError
+        }
+      }, true)
+    });
 
+    console.log("Taster Analytics: completed");
     return res.status(200).json({
       status: "ok",
 
@@ -3606,7 +3632,7 @@ async function saveSearchAnalytics(record) {
 // Rozszerzenie istniejącego endpointu.
 // Silnik rekomendacji 4.8 pozostaje bez zmian.
 
-module.exports = async function discoverWithAnalytics(
+
   req,
   res
 ) {
