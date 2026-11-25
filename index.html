@@ -111,11 +111,26 @@ header {
   font-size: 12px;
 }
 
-button.spotify-login {
-  background: #1ed760;
-  color: #050505;
-  border-color: #1ed760;
-  font-weight: 600;
+button.google-login {
+  background: #fff;
+  color: #242424;
+  border-color: #dadce0;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+button.google-login:hover {
+  background: #f0f0f0;
+  border-color: #aaa;
+}
+
+.google-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
 }
 
 .account-status {
@@ -123,6 +138,39 @@ button.spotify-login {
   color: #999;
   margin-top: 8px;
   overflow-wrap: anywhere;
+}
+
+.browser-warning {
+  background: #151515;
+  border: 1px solid #383838;
+  border-left: 3px solid var(--red);
+  border-radius: 12px;
+  padding: 17px;
+  margin-bottom: 24px;
+}
+
+.browser-warning strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+
+.browser-warning p {
+  color: #aaa;
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+
+.browser-warning button {
+  font-size: 12px;
+  padding: 9px 13px;
+}
+
+.browser-warning-status {
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 8px;
 }
 
 .panel {
@@ -458,6 +506,24 @@ footer {
   letter-spacing: .4px;
 }
 
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.footer-links a {
+  color: #999;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: #eee;
+  text-decoration: underline;
+}
+
 @media(max-width: 550px) {
   main {
     padding: 26px 16px 60px;
@@ -542,13 +608,33 @@ footer {
   <div>
     <div class="logo">Taste<span>r</span></div>
     <div id="version" class="version">
-      MUSIC DISCOVERY · 4.8
+      MUSIC DISCOVERY · 4.8.1
     </div>
   </div>
 
   <div class="account">
-    <button id="login" class="spotify-login" disabled>
-      Zaloguj przez Spotify
+
+    <button id="login" class="google-login" disabled>
+
+      <svg class="google-icon"
+        viewBox="0 0 48 48"
+        aria-hidden="true">
+
+        <path fill="#4285F4"
+          d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11.02a9.42 9.42 0 0 1-4.09 6.18v5.14h6.63c3.88-3.57 6.05-8.83 6.05-14.82z"/>
+
+        <path fill="#34A853"
+          d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.63-5.14c-1.83 1.23-4.17 1.96-6.88 1.96-5.33 0-9.86-3.6-11.48-8.45H5.68v5.3A20 20 0 0 0 24 44z"/>
+
+        <path fill="#FBBC05"
+          d="M12.52 27.41a12.02 12.02 0 0 1 0-6.82v-5.3H5.68a20 20 0 0 0 0 17.42z"/>
+
+        <path fill="#EA4335"
+          d="M24 12.14c3 0 5.69 1.03 7.81 3.05l5.86-5.86C34.12 6.03 29.5 4 24 4A20 20 0 0 0 5.68 15.29l6.84 5.3C14.14 15.74 18.67 12.14 24 12.14z"/>
+
+      </svg>
+
+      Zaloguj przez Google
     </button>
 
     <div id="accountInfo" hidden>
@@ -559,8 +645,31 @@ footer {
     <div id="accountStatus" class="account-status">
       Łączenie...
     </div>
+
   </div>
 </header>
+
+<div id="browserWarning" class="browser-warning" hidden>
+
+  <strong>Otwórz Taster w swojej przeglądarce</strong>
+
+  <p>
+    Logowanie Google może być niedostępne
+    w przeglądarce wewnętrznej Messengera,
+    Instagrama lub innej aplikacji.
+    Otwórz stronę w Safari albo Chrome.
+    Nadal możesz korzystać z trybu gościa.
+  </p>
+
+  <button id="copyLink">
+    Skopiuj link do aplikacji
+  </button>
+
+  <div id="browserWarningStatus"
+    class="browser-warning-status"
+    role="status"></div>
+
+</div>
 
 <section class="panel">
   <h2>Znajdź nowe utwory</h2>
@@ -733,6 +842,16 @@ footer {
 
 <footer>
   Taster · Odkrywaj muzykę po swojemu
+
+  <div class="footer-links">
+    <a href="/privacy.html">
+      Polityka prywatności
+    </a>
+
+    <a href="mailto:taster.vibefinder@gmail.com">
+      Kontakt
+    </a>
+  </div>
 </footer>
 
 </main>
@@ -742,9 +861,14 @@ footer {
 
 const $ = id => document.getElementById(id);
 
-const VERSION = "4.8";
+const VERSION = "4.8.1";
+const EXPECTED_API_VERSION = "4.8";
+
 const PREFIX = "taster39_";
 const PAGE_SIZE = 5;
+
+const APP_URL =
+  "https://vibefinder-ecru.vercel.app/";
 
 const norm = s => String(s || "")
   .normalize("NFKD")
@@ -772,6 +896,46 @@ let currentSearchMode = "mixed";
 let feedback = new Map();
 let pendingFeedback = new Set();
 let searchController = null;
+
+// PRZEGLĄDARKI WEWNĘTRZNE
+
+function isInAppBrowser() {
+  const ua = navigator.userAgent || "";
+
+  return /FBAN|FBAV|FB_IAB|FB4A|Messenger|Instagram|TikTok|BytedanceWebview|Snapchat|Line\/|MicroMessenger|;\s*wv\)/i
+    .test(ua);
+}
+
+const embeddedBrowser = isInAppBrowser();
+
+function showBrowserWarning() {
+  $("browserWarning").hidden = false;
+}
+
+if (embeddedBrowser) {
+  showBrowserWarning();
+}
+
+$("copyLink").onclick = async () => {
+  const status = $("browserWarningStatus");
+
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw Error("Clipboard unavailable");
+    }
+
+    await navigator.clipboard.writeText(APP_URL);
+
+    status.textContent =
+      "Link skopiowany. Wklej go w Safari lub Chrome.";
+
+  } catch {
+    window.prompt(
+      "Skopiuj adres i otwórz go w Safari lub Chrome:",
+      APP_URL
+    );
+  }
+};
 
 // USTAWIENIA
 
@@ -842,10 +1006,11 @@ function renderAccount() {
       meta.name ||
       meta.preferred_username ||
       currentUser.email ||
-      "Konto Spotify";
+      "Konto Taster";
 
     $("accountStatus").textContent =
       "Pamięć konta aktywna";
+
   } else {
     $("accountStatus").textContent =
       accountReady
@@ -902,7 +1067,25 @@ function applySession(session) {
   renderAccount();
 }
 
+function getOAuthError() {
+  const params = new URLSearchParams(location.search);
+
+  const hash = new URLSearchParams(
+    location.hash.slice(1)
+  );
+
+  return (
+    params.get("error_description") ||
+    hash.get("error_description") ||
+    params.get("error") ||
+    hash.get("error") ||
+    ""
+  );
+}
+
 async function initAuth() {
+  const oauthError = getOAuthError();
+
   try {
     const response = await fetch("/api/config", {
       cache: "no-store"
@@ -950,53 +1133,79 @@ async function initAuth() {
       }
     );
 
-    const params = new URLSearchParams(location.search);
-    const hash = new URLSearchParams(location.hash.slice(1));
-
-    const oauthError =
-      params.get("error_description") ||
-      hash.get("error_description") ||
-      params.get("error") ||
-      hash.get("error");
-
     if (oauthError) {
       $("accountStatus").textContent =
-        "Błąd Spotify: " + oauthError;
+        "Błąd logowania: " + oauthError;
     }
+
   } catch (e) {
     accountReady = false;
     renderAccount();
 
     $("accountStatus").textContent =
-      "Błąd logowania: " + e.message;
+      "Błąd logowania: " +
+      (oauthError || e.message);
   }
 }
 
 $("login").onclick = async () => {
   if (!db || !accountReady) return;
 
+  if (embeddedBrowser) {
+    showBrowserWarning();
+
+    $("accountStatus").textContent =
+      "Otwórz stronę w Safari lub Chrome.";
+
+    $("browserWarning").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    return;
+  }
+
   $("login").disabled = true;
 
   $("accountStatus").textContent =
-    "Przekierowanie do Spotify...";
+    "Przekierowanie do Google...";
 
   try {
-    const {error} = await db.auth.signInWithOAuth({
-      provider: "spotify",
-      options: {
-        redirectTo: location.origin + "/",
-        scopes: "user-read-email user-read-private"
-      }
-    });
+    const {data, error} =
+      await db.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: location.origin + "/",
+          queryParams: {
+            prompt: "select_account"
+          },
+          skipBrowserRedirect: true
+        }
+      });
 
     if (error) throw error;
+
+    if (!data?.url) {
+      throw Error(
+        "Nie udało się rozpocząć logowania."
+      );
+    }
+
+    location.assign(data.url);
+
   } catch (e) {
     $("accountStatus").textContent =
-      "Błąd Spotify: " + e.message;
+      "Błąd Google: " + e.message;
 
     $("login").disabled = false;
   }
 };
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted && accountReady && !currentUser) {
+    renderAccount();
+  }
+});
 
 $("logout").onclick = async () => {
   if (!db) return;
@@ -1011,9 +1220,11 @@ $("logout").onclick = async () => {
     if (error) throw error;
 
     applySession(null);
+
   } catch (e) {
     $("accountStatus").textContent =
       "Błąd wylogowania: " + e.message;
+
   } finally {
     $("logout").disabled = false;
   }
@@ -1142,6 +1353,7 @@ async function storeFeedback(t, reaction) {
         );
 
       if (error) throw error;
+
     } else {
       let local = read("feedback", []);
 
@@ -1184,6 +1396,7 @@ async function storeFeedback(t, reaction) {
         "error"
       );
     }
+
   } finally {
     if (
       accountId === accountGeneration &&
@@ -1195,7 +1408,6 @@ async function storeFeedback(t, reaction) {
   }
 }
 
-// KONIEC CZĘŚCI 1/2
 // TRYBY
 
 const MODE_DESCRIPTIONS = {
@@ -1727,7 +1939,10 @@ async function discover() {
 
     console.log("Taster diagnostics:", diagnostics);
 
-    if (data.version && data.version !== VERSION) {
+    if (
+      data.version &&
+      data.version !== EXPECTED_API_VERSION
+    ) {
       $("version").textContent =
         `UI ${VERSION} · API ${data.version}`;
     } else {
@@ -1739,9 +1954,11 @@ async function discover() {
       if (diagnostics.memoryError) {
         $("accountStatus").textContent =
           "Pamięć chwilowo niedostępna";
+
       } else if (diagnostics.personalizationApplied) {
         $("accountStatus").textContent =
           "Uwzględniono zapisane reakcje";
+
       } else {
         $("accountStatus").textContent =
           "Pamięć konta aktywna";
@@ -1823,4 +2040,3 @@ initAuth();
 </script>
 </body>
 </html>
-
