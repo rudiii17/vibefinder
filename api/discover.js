@@ -162,14 +162,19 @@ module.exports=async function handler(req,res){
     const ids=(await Promise.all(queries.map(q=>seedId(q).catch(()=>null)))).filter(Boolean);
     if(!ids.length)return fail(404,"Nie znaleziono takiego utworu ani wykonawcy.");
     const lists=await Promise.all(ids.map(id=>radio(id).catch(()=>[])));
-    let pool=[];
-    for(let i=0;i<50;i++)for(const l of lists)if(l[i])pool.push(l[i]);
-    // Underground: dodatkowe radia od dalszych propozycji
-    if(mode!=="mixed"){
-      const more=[...new Map(pool.slice(8).map(t=>[norm(t.artist),t])).values()].slice(-4);
-      const extra=await Promise.all(more.map(t=>radio(t.id).catch(()=>[])));
-      pool=pool.concat(extra.flat());
-    }
+    // Kilka radiów: utwory powtarzające się blisko początku są najbardziej podobne
+    const first=lists.flatMap(l=>l.slice(1));
+    const own=norm(lists[0]?.[0]?.artist);
+    const hops=[...first.filter(t=>norm(t.artist)===own).slice(0,2),
+      ...first.filter(t=>norm(t.artist)!==own).slice(0,mode==="mixed"?2:5)];
+    const extra=await Promise.all(hops.map(t=>radio(t.id).catch(()=>[])));
+    const points=new Map();
+    [...lists,...extra].forEach((list,n)=>list.forEach((t,i)=>{
+      const k=norm(t.artist+" "+t.name),old=points.get(k)||{t,score:0};
+      old.score+=(n<lists.length?2:1)/(1+i/10);
+      points.set(k,old);
+    }));
+    let pool=[...points.values()].sort((a,b)=>b.score-a.score).map(x=>x.t);
     const excluded=new Set(String(req.query?.exclude||"").split("|").map(norm).filter(Boolean));
     const reactions=new Map();
     for(const row of await memoryPromise){
