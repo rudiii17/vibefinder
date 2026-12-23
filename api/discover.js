@@ -104,10 +104,19 @@ function find(o,name,out=[]){
   if(o&&typeof o==="object")for(const[k,v]of Object.entries(o)){if(k===name)out.push(v);else find(v,name,out);}
   return out;
 }
+// Porządkuje tytuły teledysków: "Fone - Lazy (Official Music Video)" -> Fone / Lazy
+function clean(t){
+  let name=t.name.replace(/\s*[([][^)\]]*(official|oficjaln|video|audio|visualizer|teledysk|prod\.)[^)\]]*[)\]]/gi,"")
+    .replace(/\s*\|[^|]*(official|m\/v|video|audio)[^|]*$/i,"").trim();
+  let artist=t.artist;
+  const m=name.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if(m&&(norm(artist).startsWith(norm(m[1]))||norm(m[1]).startsWith(norm(artist)))){artist=m[1];name=m[2];}
+  return{...t,artist,name:name||t.name};
+}
 async function radio(id){
   const data=await yt("next",{videoId:id,playlistId:"RDAMVM"+id,isAudioOnly:true});
   return find(data,"playlistPanelVideoRenderer").map(t=>({id:t.videoId,name:t.title?.runs?.[0]?.text,
-    artist:t.longBylineText?.runs?.[0]?.text})).filter(t=>t.id&&t.name&&t.artist);
+    artist:t.longBylineText?.runs?.[0]?.text})).filter(t=>t.id&&t.name&&t.artist).map(clean);
 }
 async function seedId(q){
   const data=await yt("search",{query:q});
