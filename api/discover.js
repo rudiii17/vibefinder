@@ -177,7 +177,7 @@ module.exports=async function handler(req,res){
       return !reactions.has(k)||reactions.get(k)==="match";
     });
     if(mode!=="mixed"){
-      const limit=mode==="underground"?30000:300000;
+      const limit=mode==="underground"?3000:50000;
       const artists=[...new Set(pool.map(t=>t.artist))].slice(0,45);
       const counts=new Map(await Promise.all(artists.map(async a=>[a,await fans(a)])));
       pool=pool.filter(t=>counts.has(t.artist)&&counts.get(t.artist)!==null&&counts.get(t.artist)<=limit);
