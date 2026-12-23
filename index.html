@@ -608,7 +608,7 @@ footer {
   <div>
     <div class="logo">Taste<span>r</span></div>
     <div id="version" class="version">
-      MUSIC DISCOVERY · 4.8.1
+      MUSIC DISCOVERY · 5.0 · NOWY SILNIK
     </div>
   </div>
 
@@ -838,6 +838,7 @@ footer {
   </div>
 
   <div id="excludedList" class="tags"></div>
+  <button type="button" onclick="save('known', []); renderPage()">Przywróć utwory oznaczone „Znam”</button>
 </details>
 
 <footer>
@@ -861,7 +862,7 @@ footer {
 
 const $ = id => document.getElementById(id);
 
-const VERSION = "4.8.1";
+const VERSION = "5.0";
 const EXPECTED_API_VERSION = "4.8";
 
 const PREFIX = "taster39_";
@@ -1538,6 +1539,10 @@ function catalogDescription(t) {
     return "Dostępność potwierdzona na Spotify";
   }
 
+  if (t.source === "youtube_music") {
+    return "Z radia YouTube Music";
+  }
+
   if (t.releaseVerified || t.verified) {
     const names = [];
 
@@ -1566,8 +1571,9 @@ function catalogDescription(t) {
 function visibleTracks() {
   return tracks.filter(t =>
     feedback.get(trackKey(t)) !== "no_match" &&
-    !excluded.some(a => norm(a) === norm(t.artist))
-  );
+    !excluded.some(a => norm(a) === norm(t.artist)) &&
+    !read("known", []).includes(trackKey(t))
+  ).slice(0, 20);
 }
 
 function createCard(t, index) {
@@ -1664,6 +1670,11 @@ function createCard(t, index) {
     reaction === "match" ? "good" : "",
     pending
   );
+
+  addButton("Znam", () => {
+    save("known", [...new Set([...read("known", []), trackKey(t)])].slice(-3000));
+    renderPage();
+  });
 
   addButton(
     "Nie pasuje",
