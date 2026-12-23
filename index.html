@@ -598,6 +598,16 @@ footer {
   html { scroll-behavior: auto; }
   button { transition: none; }
 }
+
+/* Wersja minimalistyczna */
+main { max-width: 640px; }
+.panel { background: transparent; border: 0; padding-left: 0; padding-right: 0; }
+.panel h2, .search-intro, #searchHint, .mode small, .mode-description, #resultsNote { display: none !important; }
+textarea { min-height: 56px; height: 56px; resize: none; border-radius: 28px; padding: 15px 22px; }
+.mode { border-radius: 999px; min-height: 0; padding: 8px; }
+#discover { border-radius: 999px; }
+.track { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+.actions button { background: transparent; border-radius: 999px; }
 </style>
 </head>
 
@@ -608,7 +618,7 @@ footer {
   <div>
     <div class="logo">Taste<span>r</span></div>
     <div id="version" class="version">
-      MUSIC DISCOVERY · 5.0 · NOWY SILNIK
+      MUSIC DISCOVERY · 5.0
     </div>
   </div>
 
@@ -684,7 +694,7 @@ footer {
     maxlength="2800"
     aria-label="Zapytanie muzyczne"
     aria-describedby="searchHint"
-    placeholder="Wpisz utwór, wykonawcę lub opisz klimat..."
+    placeholder="Utwór, wykonawca, klimat…"
   ></textarea>
 
   <p id="searchHint" class="hint">
@@ -692,89 +702,7 @@ footer {
     Możesz też opisać gatunek, nastrój i brzmienie.
   </p>
 
-  <details>
-    <summary>Jak najlepiej wyszukiwać?</summary>
-
-    <div class="guide">
-
-      <div class="guide-item">
-        <div class="guide-title">
-          Utwory podobne do konkretnej piosenki
-        </div>
-        <div class="guide-format">
-          Artysta - Tytuł utworu
-        </div>
-        <div class="guide-description">
-          Najlepszy punkt wyjścia, jeśli szukasz
-          muzyki o podobnym charakterze.
-          Podaj pełną nazwę wykonawcy i tytuł.
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">
-          Muzyka podobnych wykonawców
-        </div>
-        <div class="guide-format">
-          Nazwa wykonawcy
-        </div>
-        <div class="guide-description">
-          Odkryj utwory wykonawców powiązanych
-          muzycznie z wybranym artystą.
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">
-          Najpopularniejsze utwory wykonawcy
-        </div>
-        <div class="guide-format">
-          Najlepsze utwory [artysta]
-        </div>
-        <div class="guide-description">
-          Poznaj najpopularniejsze utwory
-          konkretnego wykonawcy według Last.fm.
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">
-          Muzyka o określonym klimacie
-        </div>
-        <div class="guide-format">
-          [Gatunek] + [nastrój] + [brzmienie]
-        </div>
-        <div class="guide-description">
-          Określ gatunek, emocje, tempo,
-          charakter wokalu lub instrumentów.
-          Dokładniejszy opis pomaga
-          zawęzić poszukiwania.
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">
-          Konkretna scena muzyczna
-        </div>
-        <div class="guide-format">
-          [Gatunek] + [kraj lub scena] + [okres]
-        </div>
-        <div class="guide-description">
-          Zawęź wyniki do określonej sceny,
-          regionu lub okresu muzycznego.
-          Wybierz Underground, jeśli zależy Ci
-          na mniej znanych wykonawcach.
-        </div>
-      </div>
-
-    </div>
-
-    <p class="guide-note">
-      Wpisuj własne nazwy i opisy zamiast
-      nawiasów oraz znaków plus.
-      Możesz wyszukiwać po polsku lub angielsku.
-    </p>
-  </details>
+  
 
   <div class="modes">
     <button class="mode" data-mode="deep">
@@ -1683,7 +1611,7 @@ function createCard(t, index) {
     pending
   );
 
-  body.append(catalog, actions);
+  body.append(actions);
 
   card.append(cover, body);
 
