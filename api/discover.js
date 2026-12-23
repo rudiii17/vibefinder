@@ -201,7 +201,7 @@ module.exports=async function handler(req,res){
       const score=Math.max(50,97-tracks.length*2);
       tracks.push({artist:t.artist,name:t.name,score,aiFit:score,musicalScore:score,source:"youtube_music",origin:"radio",
         verified:true,releaseVerified:true,catalogs:[],catalogLinks:{apple:null,deezer:null}});
-      if(tracks.length===20)break;
+      if(tracks.length===60)break;
     }
     Object.assign(analytics,{results:tracks.length,candidates:seen.size,verified:tracks.length,personalized:reactions.size>0});
     await recordSearch(analytics,stats,started,true).catch(()=>{});
