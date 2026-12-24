@@ -118,14 +118,28 @@ async function radio(id){
   return find(data,"playlistPanelVideoRenderer").map(t=>({id:t.videoId,name:t.title?.runs?.[0]?.text,
     artist:t.longBylineText?.runs?.[0]?.text})).filter(t=>t.id&&t.name&&t.artist).map(clean);
 }
+// Utwór startowy musi pasować do zapytania, inaczej radio idzie w zupełnie inną stronę
 async function seedId(q){
-  const data=await yt("search",{query:q});
-  return find(data,"watchEndpoint").find(e=>e.videoId)?.videoId;
+  const words=norm(q).split(" ");
+  // najpierw filtr "tylko utwory", potem zwykłe wyszukiwanie
+  for(const params of ["EgWKAQIIAWoMEA4QChADEAQQCRAF",undefined]){
+    const data=await yt("search",{query:q,params});
+    let best=null,bestScore=0;
+    for(const item of find(data,"musicResponsiveListItemRenderer")){
+      const id=item.playlistItemData?.videoId||find(item,"watchEndpoint")[0]?.videoId;
+      if(!id)continue;
+      const text=" "+norm(find(item.flexColumns,"runs").flat().map(r=>r.text).join(" "))+" ";
+      const score=words.filter(w=>text.includes(" "+w+" ")).length/words.length;
+      if(score>bestScore){best=id;bestScore=score;}
+    }
+    if(bestScore>=0.6)return best;
+  }
 }
 // Opisy typu "smutne na noc": Groq podaje piosenki startowe
 async function seedQueries(query){
   const apiKey=process.env.GROQ_API_KEY;
-  if(!apiKey)return[query];
+  // "wykonawca - tytuł" to nigdy nie jest opis klimatu
+  if(!apiKey||/\s[-–—]\s/.test(query))return[query];
   try{
     const data=await getJSON("https://api.groq.com/openai/v1/chat/completions",{method:"POST",
       headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},
